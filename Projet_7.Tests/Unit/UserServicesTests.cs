@@ -1,38 +1,51 @@
 using AutoMapper;
+using Microsoft.AspNetCore.Identity;
 using Moq;
 using Projet_7.Core.Domain;
 using Projet_7.Core.DTO;
-using Projet_7.Core.Interfaces;
 using Projet_7.Core.Mappings;
 using Projet_7.Web.Services;
 
-namespace Projet_7.Tests
+namespace Projet_7.Tests.Unit
 {
     public class UserServicesTests
     {
-        private readonly Mock<IUserRepository> _repoMock = new();
+        private readonly Mock<UserManager<User>> _userManagerMock;
         private readonly IMapper _mapper;
         private readonly UserService _service;
 
         public UserServicesTests()
         {
+            // Setup UserManager mock
+            var userStoreMock = new Mock<IUserStore<User>>();
+            _userManagerMock = new Mock<UserManager<User>>(
+                userStoreMock.Object, null, null, null, null, null, null, null, null);
+
+            // Setup AutoMapper
             var config = new MapperConfiguration(cfg => cfg.AddProfile<UserProfile>());
             _mapper = config.CreateMapper();
-            _service = new UserService(_repoMock.Object, _mapper);
+
+            // Create service
+            _service = new UserService(_userManagerMock.Object, _mapper);
         }
 
         [Fact]
         public async Task GetAllAsync_Should_Return_Mapped_UserDtos()
         {
+            // Arrange
             var users = new List<User>
             {
                 new User { Id = 1, UserName = "A", FullName = "A A", Role = "Admin" },
                 new User { Id = 2, UserName = "B", FullName = "B B", Role = "User" }
             };
-            _repoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(users);
 
+            var queryableUsers = users.AsQueryable();
+            _userManagerMock.Setup(um => um.Users).Returns(queryableUsers);
+
+            // Act
             var result = await _service.GetAllAsync();
 
+            // Assert
             Assert.NotNull(result);
             Assert.Equal(2, result.Count());
             Assert.Contains(result, u => u.UserName == "A");
@@ -42,21 +55,28 @@ namespace Projet_7.Tests
         [Fact]
         public async Task GetByIdAsync_Should_Return_Null_When_User_Not_Found()
         {
-            _repoMock.Setup(r => r.GetByIdAsync(It.IsAny<int>())).ReturnsAsync((User?)null);
+            // Arrange
+            _userManagerMock.Setup(um => um.FindByIdAsync(It.IsAny<string>()))
+                .ReturnsAsync((User?)null);
 
+            // Act
             var result = await _service.GetByIdAsync(1);
 
+            // Assert
             Assert.Null(result);
         }
 
         [Fact]
         public async Task GetByIdAsync_Should_Return_UserDto_When_User_Found()
         {
+            // Arrange
             var user = new User { Id = 1, UserName = "Test", FullName = "Test User", Role = "Admin" };
-            _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(user);
+            _userManagerMock.Setup(um => um.FindByIdAsync("1")).ReturnsAsync(user);
 
+            // Act
             var result = await _service.GetByIdAsync(1);
 
+            // Assert
             Assert.NotNull(result);
             Assert.Equal(1, result.Id);
             Assert.Equal("Test", result.UserName);
@@ -65,38 +85,54 @@ namespace Projet_7.Tests
         }
 
         [Fact]
-        public async Task CreateAsync_Should_Return_Failure_When_Repository_Returns_Null()
+        public async Task CreateAsync_Should_Return_Failure_When_Creation_Fails()
         {
+            // Arrange
             var dto = new UserDto { UserName = "Test", Password = "pass", FullName = "Test User", Role = "Admin" };
-            _repoMock.Setup(r => r.CreateAsync(It.IsAny<User>())).ReturnsAsync((User?)null);
+            var identityResult = IdentityResult.Failed(new IdentityError { Description = "Creation failed" });
 
+            _userManagerMock.Setup(um => um.CreateAsync(It.IsAny<User>(), It.IsAny<string>()))
+                .ReturnsAsync(identityResult);
+
+            // Act
             var result = await _service.CreateAsync(dto);
 
+            // Assert
             Assert.True(result.IsFailure);
-            Assert.Equal("La création de l'utilisateur n'a pas abouti.", result.Error);
+            Assert.Contains("Creation failed", result.Error);
         }
 
         [Fact]
         public async Task CreateAsync_Should_Return_Success_When_Valid()
         {
+            // Arrange
             var dto = new UserDto { UserName = "Test", Password = "pass", FullName = "Test User", Role = "Admin" };
-            _repoMock.Setup(r => r.CreateAsync(It.Is<User>(u => u.UserName == "Test")))
-                .ReturnsAsync((User u) => { u.Id = 1; return u; });
+            var identityResult = IdentityResult.Success;
 
+            _userManagerMock.Setup(um => um.CreateAsync(It.Is<User>(u => u.UserName == "Test"), "pass"))
+                .ReturnsAsync(identityResult)
+                .Callback<User, string>((user, password) => user.Id = 1);
+
+            // Act
             var result = await _service.CreateAsync(dto);
 
+            // Assert
             Assert.True(result.IsSuccess);
-            Assert.Equal(1, result.Value.Id);
+            Assert.Equal(1, result.Value!.Id);
             Assert.Equal("Test", result.Value.UserName);
         }
 
         [Fact]
         public async Task UpdateAsync_Should_Return_Failure_When_User_Not_Found()
         {
-            _repoMock.Setup(r => r.GetByIdAsync(It.IsAny<int>())).ReturnsAsync((User?)null);
+            // Arrange
+            _userManagerMock.Setup(um => um.FindByIdAsync(It.IsAny<string>()))
+                .ReturnsAsync((User?)null);
 
+            // Act
             var result = await _service.UpdateAsync(1, new UserDto());
 
+            // Assert
             Assert.True(result.IsFailure);
             Assert.Equal("L'utilisateur spécifié n'existe pas.", result.Error);
         }
@@ -104,38 +140,52 @@ namespace Projet_7.Tests
         [Fact]
         public async Task UpdateAsync_Should_Return_Success_When_Valid()
         {
+            // Arrange
             var userId = 1;
             var dto = new UserDto { Id = userId, UserName = "Updated", Password = "pass", FullName = "Updated User", Role = "User" };
             var existing = new User { Id = userId, UserName = "Old", FullName = "Old User", Role = "Admin" };
-            _repoMock.Setup(r => r.GetByIdAsync(userId)).ReturnsAsync(existing);
-            _repoMock.Setup(r => r.UpdateAsync(existing)).Returns(Task.CompletedTask);
+            var identityResult = IdentityResult.Success;
 
+            _userManagerMock.Setup(um => um.FindByIdAsync(userId.ToString())).ReturnsAsync(existing);
+            _userManagerMock.Setup(um => um.UpdateAsync(existing)).ReturnsAsync(identityResult);
+
+            // Act
             var result = await _service.UpdateAsync(userId, dto);
 
+            // Assert
             Assert.True(result.IsSuccess);
-            Assert.Equal(userId, result.Value.Id);
+            Assert.Equal(userId, result.Value!.Id);
             Assert.Equal("Updated", result.Value.UserName);
         }
 
         [Fact]
         public async Task DeleteAsync_Should_Return_True_When_User_Deleted()
         {
+            // Arrange
             var user = new User { Id = 1 };
-            _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(user);
-            _repoMock.Setup(r => r.DeleteAsync(user)).ReturnsAsync(true);
+            var identityResult = IdentityResult.Success;
 
+            _userManagerMock.Setup(um => um.FindByIdAsync("1")).ReturnsAsync(user);
+            _userManagerMock.Setup(um => um.DeleteAsync(user)).ReturnsAsync(identityResult);
+
+            // Act
             var result = await _service.DeleteAsync(1);
 
+            // Assert
             Assert.True(result);
         }
 
         [Fact]
         public async Task DeleteAsync_Should_Return_False_When_User_NotFound()
         {
-            _repoMock.Setup(r => r.GetByIdAsync(It.IsAny<int>())).ReturnsAsync((User?)null);
+            // Arrange
+            _userManagerMock.Setup(um => um.FindByIdAsync(It.IsAny<string>()))
+                .ReturnsAsync((User?)null);
 
+            // Act
             var result = await _service.DeleteAsync(999);
 
+            // Assert
             Assert.False(result);
         }
     }

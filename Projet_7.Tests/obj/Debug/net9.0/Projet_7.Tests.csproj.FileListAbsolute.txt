@@ -9,8 +9,6 @@ C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\Projet_7.We
 C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\testhost.exe
 C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\MvcTestingAppManifest.json
 C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\xunit.runner.visualstudio.testadapter.dll
-C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\xunit.runner.reporters.netcoreapp10.dll
-C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\xunit.runner.utility.netcoreapp10.dll
 C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\Projet_7.Tests.deps.json
 C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\Projet_7.Tests.runtimeconfig.json
 C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\Projet_7.Tests.dll
@@ -667,3 +665,9 @@ C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\refs\Micros
 C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\refs\System.Diagnostics.EventLog.dll
 C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\refs\System.Formats.Asn1.dll
 C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\refs\System.Text.Json.dll
+C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\Microsoft.AspNetCore.Authentication.JwtBearer.dll
+C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\Microsoft.AspNetCore.Cryptography.Internal.dll
+C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\Microsoft.AspNetCore.Cryptography.KeyDerivation.dll
+C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\Microsoft.AspNetCore.Identity.EntityFrameworkCore.dll
+C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\Microsoft.Extensions.Identity.Core.dll
+C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\Microsoft.Extensions.Identity.Stores.dll

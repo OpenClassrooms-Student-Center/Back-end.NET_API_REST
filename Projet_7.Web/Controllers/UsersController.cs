@@ -15,7 +15,7 @@ namespace Projet_7.Web.Controllers
             _service = service;
         }
 
-        [HttpGet("list")]
+        [HttpGet]
         public async Task<IActionResult> GetAllUsers()
         {
             var users = await _service.GetAllAsync();
@@ -31,7 +31,7 @@ namespace Projet_7.Web.Controllers
             return Ok(user);
         }
 
-        [HttpPost("add")]
+        [HttpPost]
         public async Task<IActionResult> CreateUser([FromBody] UserDto dto)
         {
             if (!ModelState.IsValid)
@@ -42,7 +42,7 @@ namespace Projet_7.Web.Controllers
             return CreatedAtAction(nameof(GetUserById), new { id = result.Value.Id }, result.Value);
         }
 
-        [HttpPut("update/{id}")]
+        [HttpPut("{id}")]
         public async Task<IActionResult> UpdateUser(int id, [FromBody] UserDto dto)
         {
             if (!ModelState.IsValid)

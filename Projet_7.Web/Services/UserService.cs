@@ -1,31 +1,31 @@
 using AutoMapper;
+using Microsoft.AspNetCore.Identity;
 using Projet_7.Core.Domain;
 using Projet_7.Core.DTO;
-using Projet_7.Core.Interfaces;
 using Projet_7.Core.Utilities;
 
 namespace Projet_7.Web.Services
 {
     public class UserService
     {
-        private readonly IUserRepository _userRepository;
+        private readonly UserManager<User> _userManager;
         private readonly IMapper _mapper;
 
-        public UserService(IUserRepository userRepository, IMapper mapper)
+        public UserService(UserManager<User> userManager, IMapper mapper)
         {
-            _userRepository = userRepository;
+            _userManager = userManager;
             _mapper = mapper;
         }
 
         public async Task<IEnumerable<UserDto>> GetAllAsync()
         {
-            var users = await _userRepository.GetAllAsync();
+            var users = _userManager.Users.ToList();
             return _mapper.Map<IEnumerable<UserDto>>(users);
         }
 
         public async Task<UserDto?> GetByIdAsync(int id)
         {
-            var user = await _userRepository.GetByIdAsync(id);
+            var user = await _userManager.FindByIdAsync(id.ToString());
             if (user == null)
                 return null;
             return _mapper.Map<UserDto>(user);
@@ -34,28 +34,46 @@ namespace Projet_7.Web.Services
         public async Task<Result<UserDto>> CreateAsync(UserDto dto)
         {
             var entity = _mapper.Map<User>(dto);
-            var created = await _userRepository.CreateAsync(entity);
-            if (created == null || created.Id <= 0)
-                return Result<UserDto>.Failure("La création de l'utilisateur n'a pas abouti.");
-            return Result<UserDto>.Success(_mapper.Map<UserDto>(created));
+            var result = await _userManager.CreateAsync(entity, dto.Password);
+
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                return Result<UserDto>.Failure($"La création de l'utilisateur n'a pas abouti: {errors}");
+            }
+
+            return Result<UserDto>.Success(_mapper.Map<UserDto>(entity));
         }
 
         public async Task<Result<UserDto>> UpdateAsync(int id, UserDto dto)
         {
-            var existing = await _userRepository.GetByIdAsync(id);
+            var existing = await _userManager.FindByIdAsync(id.ToString());
             if (existing == null)
                 return Result<UserDto>.Failure("L'utilisateur spécifié n'existe pas.");
-            _mapper.Map(dto, existing);
-            await _userRepository.UpdateAsync(existing);
+
+            existing.UserName = dto.UserName;
+            existing.FullName = dto.FullName;
+            existing.Role = dto.Role;
+
+            var result = await _userManager.UpdateAsync(existing);
+
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                return Result<UserDto>.Failure($"La mise à jour n'a pas abouti: {errors}");
+            }
+
             return Result<UserDto>.Success(_mapper.Map<UserDto>(existing));
         }
 
         public async Task<bool> DeleteAsync(int id)
         {
-            var existing = await _userRepository.GetByIdAsync(id);
+            var existing = await _userManager.FindByIdAsync(id.ToString());
             if (existing == null)
                 return false;
-            return await _userRepository.DeleteAsync(existing);
+
+            var result = await _userManager.DeleteAsync(existing);
+            return result.Succeeded;
         }
     }
 }
