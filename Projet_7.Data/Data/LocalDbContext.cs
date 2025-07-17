@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Projet_7.Core.Domain;
 
 namespace Projet_7.Data.Data
 {
-    public class LocalDbContext : DbContext
+    public class LocalDbContext : IdentityDbContext<User, IdentityRole<int>, int>
     {
         public LocalDbContext(DbContextOptions<LocalDbContext> options) : base(options) { }
         public DbSet<Bid> Bids { get; set; }
@@ -11,7 +13,6 @@ namespace Projet_7.Data.Data
         public DbSet<Rating> Ratings { get; set; }
         public DbSet<RuleName> RuleNames { get; set; }
         public DbSet<Trade> Trades { get; set; }
-        public DbSet<User> Users { get; set;}
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

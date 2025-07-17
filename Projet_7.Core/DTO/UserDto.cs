@@ -7,14 +7,15 @@ namespace Projet_7.Core.DTO
         public int Id { get; set; }
 
         [Required(ErrorMessage = "Le nom d'utilisateur est obligatoire.")]
-        public string UserName { get; set; }
+        public string UserName { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Le mot de passe est obligatoire.")]
-        public string Password { get; set; }
+        [DataType(DataType.Password)]
+        public string Password { get; set; } = string.Empty;
 
         public string? FullName { get; set; }
 
         [Required(ErrorMessage = "Le rôle est obligatoire.")]
-        public string Role { get; set; }
+        public string Role { get; set; } = string.Empty;
     }
 }

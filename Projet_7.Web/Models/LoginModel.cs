@@ -1,7 +1,14 @@
-﻿namespace Projet_7.Web.Models
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace Projet_7.Web.Models
 {
     public class LoginModel
     {
-        // TODO: implement properties needeed for login model.
+        [Required]
+        public string UserName { get; set; } = string.Empty;
+
+        [Required]
+        [DataType(DataType.Password)]
+        public string Password { get; set; } = string.Empty;
     }
 }
