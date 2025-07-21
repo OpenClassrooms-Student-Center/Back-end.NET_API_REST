@@ -671,3 +671,6 @@ C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\Microsoft.A
 C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\Microsoft.AspNetCore.Identity.EntityFrameworkCore.dll
 C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\Microsoft.Extensions.Identity.Core.dll
 C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\Microsoft.Extensions.Identity.Stores.dll
+C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\MockQueryable.Core.dll
+C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\MockQueryable.EntityFrameworkCore.dll
+C:\Users\Jasha\Source\Repos\Projet_7\Projet_7.Tests\bin\Debug\net9.0\MockQueryable.Moq.dll

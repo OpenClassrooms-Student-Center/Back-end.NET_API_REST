@@ -39,7 +39,7 @@ namespace Projet_7.Web.Controllers
             var result = await _service.CreateAsync(dto);
             if (result.IsFailure)
                 return BadRequest(result.Error);
-            return CreatedAtAction(nameof(GetUserById), new { id = result.Value.Id }, result.Value);
+            return CreatedAtAction(nameof(GetUserById), new { id = result.Value!.Id }, result.Value);
         }
 
         [HttpPut("{id}")]

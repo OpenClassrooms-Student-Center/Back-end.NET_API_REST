@@ -1,6 +1,6 @@
 ﻿using Projet_7.Core.Domain;
 
-namespace Projet_7.Web.Services
+namespace Projet_7.Core.Interfaces
 {
     public interface IAuthService
     {

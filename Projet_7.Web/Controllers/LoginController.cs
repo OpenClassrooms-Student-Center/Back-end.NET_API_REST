@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Projet_7.Web.Models;
-using Projet_7.Web.Services;
+using Projet_7.Core.Interfaces;
 
 namespace Projet_7.Web.Controllers
 {

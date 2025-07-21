@@ -1,12 +1,14 @@
 using AutoMapper;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Projet_7.Core.Domain;
 using Projet_7.Core.DTO;
+using Projet_7.Core.Interfaces;
 using Projet_7.Core.Utilities;
 
 namespace Projet_7.Web.Services
 {
-    public class UserService
+    public class UserService : IUserService
     {
         private readonly UserManager<User> _userManager;
         private readonly IMapper _mapper;
@@ -19,7 +21,7 @@ namespace Projet_7.Web.Services
 
         public async Task<IEnumerable<UserDto>> GetAllAsync()
         {
-            var users = _userManager.Users.ToList();
+            var users = await _userManager.Users.ToListAsync();
             return _mapper.Map<IEnumerable<UserDto>>(users);
         }
 
@@ -53,7 +55,11 @@ namespace Projet_7.Web.Services
 
             existing.UserName = dto.UserName;
             existing.FullName = dto.FullName;
-            existing.Role = dto.Role;
+
+            var currentRoles = await _userManager.GetRolesAsync(existing);
+            await _userManager.RemoveFromRolesAsync(existing, currentRoles);
+            await _userManager.AddToRoleAsync(existing, dto.Role);
+
 
             var result = await _userManager.UpdateAsync(existing);
 

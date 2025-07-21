@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Moq;
 using Projet_7.Core.Domain;
 using Projet_7.Web.Services;
@@ -16,7 +18,16 @@ namespace Projet_7.Tests.Unit
         public AuthServiceTests()
         {
             var userStoreMock = new Mock<IUserStore<User>>();
-            _userManagerMock = new Mock<UserManager<User>>(userStoreMock.Object, null, null, null, null, null, null, null, null);
+            _userManagerMock = new Mock<UserManager<User>>(
+            userStoreMock.Object,
+            It.IsAny<IOptions<IdentityOptions>>(),
+            It.IsAny<IPasswordHasher<User>>(),
+            It.IsAny<IEnumerable<IUserValidator<User>>>(),
+            It.IsAny<IEnumerable<IPasswordValidator<User>>>(),
+            It.IsAny<ILookupNormalizer>(),
+            It.IsAny<IdentityErrorDescriber>(),
+            It.IsAny<IServiceProvider>(),
+            It.IsAny<ILogger<UserManager<User>>>());
             _signInManagerMock = new Mock<SignInManager<User>>(_userManagerMock.Object,
                                  new Mock<Microsoft.AspNetCore.Http.IHttpContextAccessor>().Object,
                                  new Mock<IUserClaimsPrincipalFactory<User>>().Object, null, null, null, null);
@@ -74,7 +85,10 @@ namespace Projet_7.Tests.Unit
         [Fact]
         public async Task GenerateJwtTokenAsync_Should_Return_Token_String()
         {
-            var user = new User { Id = 1, UserName = "user", Role = "Admin" };
+            var user = new User { Id = 1, UserName = "user"};
+            _userManagerMock.Setup(x => x.GetRolesAsync(user))
+            .ReturnsAsync(new List<string> { "Admin" });
+
             _configurationMock.Setup(x => x["Jwt:Key"]).Returns("testkeytestkeytestkeytestkeytestkey");
             _configurationMock.Setup(x => x["Jwt:Issuer"]).Returns("TestIssuer");
             _configurationMock.Setup(x => x["Jwt:Audience"]).Returns("TestAudience");

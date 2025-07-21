@@ -1,10 +1,13 @@
 using AutoMapper;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Moq;
 using Projet_7.Core.Domain;
 using Projet_7.Core.DTO;
 using Projet_7.Core.Mappings;
 using Projet_7.Web.Services;
+using MockQueryable;
 
 namespace Projet_7.Tests.Unit
 {
@@ -19,7 +22,15 @@ namespace Projet_7.Tests.Unit
             // Setup UserManager mock
             var userStoreMock = new Mock<IUserStore<User>>();
             _userManagerMock = new Mock<UserManager<User>>(
-                userStoreMock.Object, null, null, null, null, null, null, null, null);
+                userStoreMock.Object, 
+        It.IsAny<IOptions<IdentityOptions>>(),
+        It.IsAny<IPasswordHasher<User>>(),
+        It.IsAny<IEnumerable<IUserValidator<User>>>(),
+        It.IsAny<IEnumerable<IPasswordValidator<User>>>(),
+        It.IsAny<ILookupNormalizer>(),
+        It.IsAny<IdentityErrorDescriber>(),
+        It.IsAny<IServiceProvider>(),
+        It.IsAny<ILogger<UserManager<User>>>());
 
             // Setup AutoMapper
             var config = new MapperConfiguration(cfg => cfg.AddProfile<UserProfile>());
@@ -35,11 +46,11 @@ namespace Projet_7.Tests.Unit
             // Arrange
             var users = new List<User>
             {
-                new User { Id = 1, UserName = "A", FullName = "A A", Role = "Admin" },
-                new User { Id = 2, UserName = "B", FullName = "B B", Role = "User" }
+                new User { Id = 1, UserName = "A", FullName = "A A"},
+                new User { Id = 2, UserName = "B", FullName = "B B"}
             };
 
-            var queryableUsers = users.AsQueryable();
+            var queryableUsers = users.AsQueryable().BuildMock();
             _userManagerMock.Setup(um => um.Users).Returns(queryableUsers);
 
             // Act
@@ -70,7 +81,7 @@ namespace Projet_7.Tests.Unit
         public async Task GetByIdAsync_Should_Return_UserDto_When_User_Found()
         {
             // Arrange
-            var user = new User { Id = 1, UserName = "Test", FullName = "Test User", Role = "Admin" };
+            var user = new User { Id = 1, UserName = "Test", FullName = "Test User"};
             _userManagerMock.Setup(um => um.FindByIdAsync("1")).ReturnsAsync(user);
 
             // Act
@@ -81,14 +92,13 @@ namespace Projet_7.Tests.Unit
             Assert.Equal(1, result.Id);
             Assert.Equal("Test", result.UserName);
             Assert.Equal("Test User", result.FullName);
-            Assert.Equal("Admin", result.Role);
         }
 
         [Fact]
         public async Task CreateAsync_Should_Return_Failure_When_Creation_Fails()
         {
             // Arrange
-            var dto = new UserDto { UserName = "Test", Password = "pass", FullName = "Test User", Role = "Admin" };
+            var dto = new UserDto { UserName = "Test", Password = "pass", FullName = "Test User"};
             var identityResult = IdentityResult.Failed(new IdentityError { Description = "Creation failed" });
 
             _userManagerMock.Setup(um => um.CreateAsync(It.IsAny<User>(), It.IsAny<string>()))
@@ -106,7 +116,7 @@ namespace Projet_7.Tests.Unit
         public async Task CreateAsync_Should_Return_Success_When_Valid()
         {
             // Arrange
-            var dto = new UserDto { UserName = "Test", Password = "pass", FullName = "Test User", Role = "Admin" };
+            var dto = new UserDto { UserName = "Test", Password = "pass", FullName = "Test User"};
             var identityResult = IdentityResult.Success;
 
             _userManagerMock.Setup(um => um.CreateAsync(It.Is<User>(u => u.UserName == "Test"), "pass"))
@@ -142,8 +152,8 @@ namespace Projet_7.Tests.Unit
         {
             // Arrange
             var userId = 1;
-            var dto = new UserDto { Id = userId, UserName = "Updated", Password = "pass", FullName = "Updated User", Role = "User" };
-            var existing = new User { Id = userId, UserName = "Old", FullName = "Old User", Role = "Admin" };
+            var dto = new UserDto { Id = userId, UserName = "Updated", Password = "pass", FullName = "Updated User"};
+            var existing = new User { Id = userId, UserName = "Old", FullName = "Old User"};
             var identityResult = IdentityResult.Success;
 
             _userManagerMock.Setup(um => um.FindByIdAsync(userId.ToString())).ReturnsAsync(existing);
