@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Projet_7.Core.DTO;
-using Projet_7.Web.Services;
+using Projet_7.Core.Interfaces;
 
 namespace Projet_7.Web.Controllers
 {
@@ -8,9 +8,9 @@ namespace Projet_7.Web.Controllers
     [Route("[controller]")]
     public class UsersController : ControllerBase
     {
-        private readonly UserService _service;
+        private readonly IUserService _service;
 
-        public UsersController(UserService service)
+        public UsersController(IUserService service)
         {
             _service = service;
         }
@@ -32,7 +32,7 @@ namespace Projet_7.Web.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> CreateUser([FromBody] UserDto dto)
+        public async Task<IActionResult> CreateUser([FromBody] CreateUserDto dto)
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);

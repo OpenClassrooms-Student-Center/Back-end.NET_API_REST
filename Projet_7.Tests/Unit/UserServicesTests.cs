@@ -98,7 +98,7 @@ namespace Projet_7.Tests.Unit
         public async Task CreateAsync_Should_Return_Failure_When_Creation_Fails()
         {
             // Arrange
-            var dto = new UserDto { UserName = "Test", Password = "pass", FullName = "Test User"};
+            var dto = new CreateUserDto { UserName = "Test", Password = "pass", FullName = "Test User"};
             var identityResult = IdentityResult.Failed(new IdentityError { Description = "Creation failed" });
 
             _userManagerMock.Setup(um => um.CreateAsync(It.IsAny<User>(), It.IsAny<string>()))
@@ -116,7 +116,7 @@ namespace Projet_7.Tests.Unit
         public async Task CreateAsync_Should_Return_Success_When_Valid()
         {
             // Arrange
-            var dto = new UserDto { UserName = "Test", Password = "pass", FullName = "Test User"};
+            var dto = new CreateUserDto { UserName = "Test", Password = "pass", FullName = "Test User"};
             var identityResult = IdentityResult.Success;
 
             _userManagerMock.Setup(um => um.CreateAsync(It.Is<User>(u => u.UserName == "Test"), "pass"))

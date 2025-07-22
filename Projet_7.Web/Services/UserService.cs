@@ -33,7 +33,7 @@ namespace Projet_7.Web.Services
             return _mapper.Map<UserDto>(user);
         }
 
-        public async Task<Result<UserDto>> CreateAsync(UserDto dto)
+        public async Task<Result<UserDto>> CreateAsync(CreateUserDto dto)
         {
             var entity = _mapper.Map<User>(dto);
             var result = await _userManager.CreateAsync(entity, dto.Password);
@@ -44,7 +44,16 @@ namespace Projet_7.Web.Services
                 return Result<UserDto>.Failure($"La création de l'utilisateur n'a pas abouti: {errors}");
             }
 
-            return Result<UserDto>.Success(_mapper.Map<UserDto>(entity));
+            if (!string.IsNullOrEmpty(dto.Role))
+            {
+                await _userManager.AddToRoleAsync(entity, dto.Role);
+            }
+
+            var userDto = _mapper.Map<UserDto>(entity);
+            var roles = await _userManager.GetRolesAsync(entity);
+            userDto.Role = roles.FirstOrDefault() ?? string.Empty;
+
+            return Result<UserDto>.Success(userDto);
         }
 
         public async Task<Result<UserDto>> UpdateAsync(int id, UserDto dto)
