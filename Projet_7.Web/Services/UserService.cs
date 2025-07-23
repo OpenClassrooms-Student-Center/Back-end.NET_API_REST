@@ -22,7 +22,18 @@ namespace Projet_7.Web.Services
         public async Task<IEnumerable<UserDto>> GetAllAsync()
         {
             var users = await _userManager.Users.ToListAsync();
-            return _mapper.Map<IEnumerable<UserDto>>(users);
+            var userDtos = new List<UserDto>();
+
+            foreach (var user in users)
+            {
+                var userDto = _mapper.Map<UserDto>(user);
+                var roles = await _userManager.GetRolesAsync(user);
+                userDto.Role = roles.FirstOrDefault() ?? string.Empty;
+
+                userDtos.Add(userDto);
+            }
+
+            return userDtos;
         }
 
         public async Task<UserDto?> GetByIdAsync(int id)
@@ -30,7 +41,11 @@ namespace Projet_7.Web.Services
             var user = await _userManager.FindByIdAsync(id.ToString());
             if (user == null)
                 return null;
-            return _mapper.Map<UserDto>(user);
+            var userDto = _mapper.Map<UserDto>(user);
+            var roles = await _userManager.GetRolesAsync(user);
+            userDto.Role = roles.FirstOrDefault() ?? string.Empty;
+
+            return userDto;
         }
 
         public async Task<Result<UserDto>> CreateAsync(CreateUserDto dto)

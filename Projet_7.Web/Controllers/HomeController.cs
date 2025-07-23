@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Projet_7.Web.Controllers
@@ -14,6 +15,7 @@ namespace Projet_7.Web.Controllers
 
         [HttpGet]
         [Route("Admin")]
+        [Authorize(Roles = "Admin")]
         public IActionResult Admin()
         {
             return Ok();

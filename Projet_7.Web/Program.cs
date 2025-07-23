@@ -43,6 +43,13 @@ builder.Services.AddAuthentication(options =>
         IssuerSigningKey = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
     };
 });
+builder.Services.AddW3CLogging(logging =>
+{
+    logging.LoggingFields = Microsoft.AspNetCore.HttpLogging.W3CLoggingFields.All;
+    logging.FileSizeLimit = 5 * 1024 * 1024; // 5MB
+    logging.RetainedFileCountLimit = 2;
+    logging.LogDirectory = Path.Combine(Directory.GetCurrentDirectory(), "logs");
+});
 
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IBidRepository, BidRepository>();
@@ -73,6 +80,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseW3CLogging();
 
 app.UseAuthentication();
 app.UseAuthorization();

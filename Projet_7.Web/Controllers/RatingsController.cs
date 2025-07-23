@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Projet_7.Core.DTO;
 using Projet_7.Web.Services;
@@ -6,6 +7,7 @@ namespace Projet_7.Web.Controllers
 {
     [ApiController]
     [Route("[controller]")]
+    [Authorize(Roles = "Admin")]
     public class RatingsController : ControllerBase
     {
         private readonly RatingService _ratingService;
