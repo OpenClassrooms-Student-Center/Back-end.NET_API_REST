@@ -17,19 +17,19 @@ namespace Projet_7.Web.Services
             _mapper = mapper;
         }
 
-        public async Task<IEnumerable<BidDto>> GetAllAsync()
+        public async Task<Result<IEnumerable<BidDto>>> GetAllAsync()
         {
             var bidEntities = await _bidRepository.GetAllAsync();
-            return _mapper.Map<IEnumerable<BidDto>>(bidEntities);
+            var dtos = _mapper.Map<IEnumerable<BidDto>>(bidEntities);
+            return Result<IEnumerable<BidDto>>.Success(dtos);
         }
 
-        public async Task<BidDto?> GetByIdAsync(int bidId)
+        public async Task<Result<BidDto>> GetByIdAsync(int bidId)
         {
             var bidEntity = await _bidRepository.GetByIdAsync(bidId);
             if (bidEntity == null)
-                return null;
-
-            return _mapper.Map<BidDto>(bidEntity);
+                return Result<BidDto>.Failure($"The Bid with ID {bidId} does not exist.");
+            return Result<BidDto>.Success(_mapper.Map<BidDto>(bidEntity));
         }
 
         public async Task<Result<BidDto>> CreateAsync(BidDto bidDto)
@@ -39,7 +39,7 @@ namespace Projet_7.Web.Services
 
             var createdEntity = await _bidRepository.CreateAsync(bidEntity);
             if (createdEntity == null || createdEntity.Id <= 0)
-                return Result<BidDto>.Failure("La création de l'offre n'a pas abouti.");
+                return Result<BidDto>.Failure("Failed to create Bid.");
 
             var createdDto = _mapper.Map<BidDto>(createdEntity);
             return Result<BidDto>.Success(createdDto);
@@ -49,7 +49,7 @@ namespace Projet_7.Web.Services
         {
             var existingBid = await _bidRepository.GetByIdAsync(bidId);
             if (existingBid == null)
-                return Result<BidDto>.Failure("L'offre spécifiée n'existe pas.");
+                return Result<BidDto>.Failure($"The Bid with ID {bidId} does not exist.");
 
             _mapper.Map(bidDto, existingBid);
             existingBid.RevisionDate = DateTime.UtcNow;
@@ -61,15 +61,15 @@ namespace Projet_7.Web.Services
             return Result<BidDto>.Success(updatedBidDto);
         }
 
-		public async Task<bool> DeleteAsync(int bidId)
-		{
-			var existingBid = await _bidRepository.GetByIdAsync(bidId);
-			if (existingBid == null)
-				return false;
+        public async Task<Result<bool>> DeleteAsync(int bidId)
+        {
+            var existingBid = await _bidRepository.GetByIdAsync(bidId);
+            if (existingBid == null)
+                return Result<bool>.Failure($"The Bid with ID {bidId} does not exist.");
 
-			return await _bidRepository.DeleteAsync(existingBid);
-		}
-
-	}
+            var deleted = await _bidRepository.DeleteAsync(existingBid);
+            return deleted ? Result<bool>.Success(true) : Result<bool>.Failure("Failed to delete Bid.");
+        }
+    }
 }
 

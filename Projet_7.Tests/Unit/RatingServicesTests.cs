@@ -33,20 +33,22 @@ namespace Projet_7.Tests.Unit
 
             var result = await _service.GetAllAsync();
 
-            Assert.NotNull(result);
-            Assert.Equal(2, result.Count());
-            Assert.Contains(result, r => r.MoodysRating == "A" && r.SandPRating == "A");
-            Assert.Contains(result, r => r.MoodysRating == "B" && r.SandPRating == "B");
+            Assert.True(result.IsSuccess);
+            Assert.NotNull(result.Value);
+            Assert.Equal(2, result.Value.Count());
+            Assert.Contains(result.Value, r => r.MoodysRating == "A" && r.SandPRating == "A");
+            Assert.Contains(result.Value, r => r.MoodysRating == "B" && r.SandPRating == "B");
         }
 
         [Fact]
-        public async Task GetByIdAsync_Should_Return_Null_When_Rating_Not_Found()
+        public async Task GetByIdAsync_Should_Return_Failure_When_Rating_Not_Found()
         {
             _repoMock.Setup(r => r.GetByIdAsync(It.IsAny<int>())).ReturnsAsync((Rating?)null);
 
             var result = await _service.GetByIdAsync(1);
 
-            Assert.Null(result);
+            Assert.True(result.IsFailure);
+            Assert.Equal("The Rating with ID 1 does not exist.", result.Error);
         }
 
         [Fact]
@@ -57,11 +59,12 @@ namespace Projet_7.Tests.Unit
 
             var result = await _service.GetByIdAsync(1);
 
-            Assert.NotNull(result);
-            Assert.Equal(1, result.Id);
-            Assert.Equal("A", result.MoodysRating);
-            Assert.Equal("A", result.SandPRating);
-            Assert.Equal("A", result.FitchRating);
+            Assert.True(result.IsSuccess);
+            Assert.NotNull(result.Value);
+            Assert.Equal(1, result.Value.Id);
+            Assert.Equal("A", result.Value.MoodysRating);
+            Assert.Equal("A", result.Value.SandPRating);
+            Assert.Equal("A", result.Value.FitchRating);
         }
 
         [Fact]
@@ -73,7 +76,7 @@ namespace Projet_7.Tests.Unit
             var result = await _service.CreateAsync(dto);
 
             Assert.True(result.IsFailure);
-            Assert.Equal("La création de la note n'a pas abouti.", result.Error);
+            Assert.Equal("Failed to create Rating.", result.Error);
         }
 
         [Fact]
@@ -86,7 +89,7 @@ namespace Projet_7.Tests.Unit
             var result = await _service.CreateAsync(dto);
 
             Assert.True(result.IsSuccess);
-            Assert.Equal(1, result.Value.Id);
+            Assert.Equal(1, result.Value!.Id);
             Assert.Equal("A", result.Value.MoodysRating);
             Assert.Equal("A", result.Value.SandPRating);
             Assert.Equal("A", result.Value.FitchRating);
@@ -100,7 +103,7 @@ namespace Projet_7.Tests.Unit
             var result = await _service.UpdateAsync(1, new RatingDto());
 
             Assert.True(result.IsFailure);
-            Assert.Equal("La note spécifiée n'existe pas.", result.Error);
+            Assert.Equal("The Rating with ID 1 does not exist.", result.Error);
         }
 
         [Fact]
@@ -115,14 +118,14 @@ namespace Projet_7.Tests.Unit
             var result = await _service.UpdateAsync(ratingId, dto);
 
             Assert.True(result.IsSuccess);
-            Assert.Equal(ratingId, result.Value.Id);
+            Assert.Equal(ratingId, result.Value!.Id);
             Assert.Equal("B", result.Value.MoodysRating);
             Assert.Equal("B", result.Value.SandPRating);
             Assert.Equal("B", result.Value.FitchRating);
         }
 
         [Fact]
-        public async Task DeleteAsync_Should_Return_True_When_Rating_Deleted()
+        public async Task DeleteAsync_Should_Return_Success_When_Rating_Deleted()
         {
             var rating = new Rating { Id = 1 };
             _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(rating);
@@ -130,17 +133,19 @@ namespace Projet_7.Tests.Unit
 
             var result = await _service.DeleteAsync(1);
 
-            Assert.True(result);
+            Assert.True(result.IsSuccess);
+            Assert.True(result.Value);
         }
 
         [Fact]
-        public async Task DeleteAsync_Should_Return_False_When_Rating_NotFound()
+        public async Task DeleteAsync_Should_Return_Failure_When_Rating_NotFound()
         {
             _repoMock.Setup(r => r.GetByIdAsync(It.IsAny<int>())).ReturnsAsync((Rating?)null);
 
             var result = await _service.DeleteAsync(999);
 
-            Assert.False(result);
+            Assert.True(result.IsFailure);
+            Assert.Equal("The Rating with ID 999 does not exist.", result.Error);
         }
     }
 }

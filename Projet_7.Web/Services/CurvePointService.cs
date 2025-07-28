@@ -17,29 +17,27 @@ namespace Projet_7.Web.Services
             _mapper = mapper;
         }
 
-        public async Task<IEnumerable<CurvePointDto>> GetAllAsync()
+        public async Task<Result<IEnumerable<CurvePointDto>>> GetAllAsync()
         {
             var entities = await _curvePointRepository.GetAllAsync();
-            return _mapper.Map<IEnumerable<CurvePointDto>>(entities);
+            var dtos = _mapper.Map<IEnumerable<CurvePointDto>>(entities);
+            return Result<IEnumerable<CurvePointDto>>.Success(dtos);
         }
 
-        public async Task<CurvePointDto?> GetByIdAsync(int id)
+        public async Task<Result<CurvePointDto>> GetByIdAsync(int id)
         {
             var entity = await _curvePointRepository.GetByIdAsync(id);
             if (entity == null)
-                return null;
-
-            return _mapper.Map<CurvePointDto>(entity);
+                return Result<CurvePointDto>.Failure($"The CurvePoint with ID {id} does not exist.");
+            return Result<CurvePointDto>.Success(_mapper.Map<CurvePointDto>(entity));
         }
 
         public async Task<Result<CurvePointDto>> CreateAsync(CurvePointDto dto)
         {
             var entity = _mapper.Map<CurvePoint>(dto);
-
             var created = await _curvePointRepository.CreateAsync(entity);
             if (created == null || created.Id <= 0)
-                return Result<CurvePointDto>.Failure("La création du point n'a pas abouti.");
-
+                return Result<CurvePointDto>.Failure("Failed to create CurvePoint.");
             return Result<CurvePointDto>.Success(_mapper.Map<CurvePointDto>(created));
         }
 
@@ -47,22 +45,19 @@ namespace Projet_7.Web.Services
         {
             var existing = await _curvePointRepository.GetByIdAsync(id);
             if (existing == null)
-                return Result<CurvePointDto>.Failure("Le point spécifié n'existe pas.");
-
+                return Result<CurvePointDto>.Failure($"The CurvePoint with ID {id} does not exist.");
             _mapper.Map(dto, existing);
-
             await _curvePointRepository.UpdateAsync(existing);
-
             return Result<CurvePointDto>.Success(_mapper.Map<CurvePointDto>(existing));
         }
 
-        public async Task<bool> DeleteAsync(int id)
+        public async Task<Result<bool>> DeleteAsync(int id)
         {
             var existing = await _curvePointRepository.GetByIdAsync(id);
             if (existing == null)
-                return false;
-
-            return await _curvePointRepository.DeleteAsync(existing);
+                return Result<bool>.Failure($"The CurvePoint with ID {id} does not exist.");
+            var deleted = await _curvePointRepository.DeleteAsync(existing);
+            return deleted ? Result<bool>.Success(true) : Result<bool>.Failure("Failed to delete CurvePoint.");
         }
     }
 }

@@ -17,18 +17,19 @@ namespace Projet_7.Web.Services
             _mapper = mapper;
         }
 
-        public async Task<IEnumerable<RatingDto>> GetAllAsync()
+        public async Task<Result<IEnumerable<RatingDto>>> GetAllAsync()
         {
             var entities = await _ratingRepository.GetAllAsync();
-            return _mapper.Map<IEnumerable<RatingDto>>(entities);
+            var dtos = _mapper.Map<IEnumerable<RatingDto>>(entities);
+            return Result<IEnumerable<RatingDto>>.Success(dtos);
         }
 
-        public async Task<RatingDto?> GetByIdAsync(int id)
+        public async Task<Result<RatingDto>> GetByIdAsync(int id)
         {
             var entity = await _ratingRepository.GetByIdAsync(id);
             if (entity == null)
-                return null;
-            return _mapper.Map<RatingDto>(entity);
+                return Result<RatingDto>.Failure($"The Rating with ID {id} does not exist.");
+            return Result<RatingDto>.Success(_mapper.Map<RatingDto>(entity));
         }
 
         public async Task<Result<RatingDto>> CreateAsync(RatingDto dto)
@@ -36,7 +37,7 @@ namespace Projet_7.Web.Services
             var entity = _mapper.Map<Rating>(dto);
             var created = await _ratingRepository.CreateAsync(entity);
             if (created == null || created.Id <= 0)
-                return Result<RatingDto>.Failure("La création de la note n'a pas abouti.");
+                return Result<RatingDto>.Failure("Failed to create Rating.");
             return Result<RatingDto>.Success(_mapper.Map<RatingDto>(created));
         }
 
@@ -44,18 +45,20 @@ namespace Projet_7.Web.Services
         {
             var existing = await _ratingRepository.GetByIdAsync(id);
             if (existing == null)
-                return Result<RatingDto>.Failure("La note spécifiée n'existe pas.");
+                return Result<RatingDto>.Failure($"The Rating with ID {id} does not exist.");
             _mapper.Map(dto, existing);
+
             await _ratingRepository.UpdateAsync(existing);
             return Result<RatingDto>.Success(_mapper.Map<RatingDto>(existing));
         }
 
-        public async Task<bool> DeleteAsync(int id)
+        public async Task<Result<bool>> DeleteAsync(int id)
         {
             var existing = await _ratingRepository.GetByIdAsync(id);
             if (existing == null)
-                return false;
-            return await _ratingRepository.DeleteAsync(existing);
+                return Result<bool>.Failure($"The Rating with ID {id} does not exist.");
+            var deleted = await _ratingRepository.DeleteAsync(existing);
+            return deleted ? Result<bool>.Success(true) : Result<bool>.Failure("Failed to delete Rating.");
         }
     }
 }

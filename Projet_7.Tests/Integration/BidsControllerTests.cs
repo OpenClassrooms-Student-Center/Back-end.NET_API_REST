@@ -61,9 +61,9 @@ namespace Projet_7.Tests.Integration
         {
             var result = await _controller.GetBidById(-1);
 
-            Assert.IsType<NotFoundResult>(result.Result);
+            var notFound = Assert.IsType<NotFoundObjectResult>(result.Result);
+            Assert.Equal("The Bid with ID -1 does not exist.", notFound.Value);
         }
-
 
         [Fact]
         public async Task CreateBid_Should_Return_CreatedAtAction_And_Save()
@@ -116,9 +116,9 @@ namespace Projet_7.Tests.Integration
 
             var result = await _controller.UpdateBid(-1, dto);
 
-            Assert.IsType<NotFoundResult>(result);
+            var notFound = Assert.IsType<NotFoundObjectResult>(result);
+            Assert.Equal("The Bid with ID -1 does not exist.", notFound.Value);
         }
-
 
         [Fact]
         public async Task DeleteBid_Should_Return_NoContent_And_Remove()
@@ -140,7 +140,8 @@ namespace Projet_7.Tests.Integration
         {
             var result = await _controller.DeleteBid(-1);
 
-            Assert.IsType<NotFoundResult>(result);
+            var notFound = Assert.IsType<NotFoundObjectResult>(result);
+            Assert.Equal("The Bid with ID -1 does not exist.", notFound.Value);
         }
 
     }

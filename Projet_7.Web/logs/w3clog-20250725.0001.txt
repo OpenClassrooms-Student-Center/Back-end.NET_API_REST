@@ -1,0 +1,12 @@
+#Version: 1.0
+#Start-Date: 2025-07-25 13:30:15
+#Fields: date time c-ip cs-username s-computername s-ip s-port cs-method cs-uri-stem cs-uri-query sc-status time-taken cs-version cs-host cs(User-Agent) cs(Cookie) cs(Referer)
+2025-07-25 13:30:15 ::1 Admin DESKTOP-BCKTAOS ::1 7210 GET /Users - 200 329.8861 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-25 13:31:32 ::1 - DESKTOP-BCKTAOS ::1 7210 POST /Login/login - 200 158.7404 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-25 13:31:58 ::1 Admin DESKTOP-BCKTAOS ::1 7210 POST /Login/login - 200 66.3166 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-25 13:32:06 ::1 Admin DESKTOP-BCKTAOS ::1 7210 POST /Users/%7B%7BnewUserId%7D%7D - 405 0.3558 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-25 13:34:31 ::1 Admin DESKTOP-BCKTAOS ::1 7210 POST /Login/login - 200 70.8267 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-25 13:34:37 ::1 Admin DESKTOP-BCKTAOS ::1 7210 POST /Users/%7B%7BnewUserId%7D%7D - 405 0.2955 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-25 13:36:13 ::1 Admin DESKTOP-BCKTAOS ::1 7210 POST /Users - 201 299.1628 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-25 13:36:31 ::1 Admin DESKTOP-BCKTAOS ::1 7210 GET /Users - 200 9.0205 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-25 13:36:36 ::1 Admin DESKTOP-BCKTAOS ::1 7210 PUT /Users/9 - 400 19.9762 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -

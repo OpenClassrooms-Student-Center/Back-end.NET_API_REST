@@ -60,7 +60,8 @@ namespace Projet_7.Tests.Integration
         {
             var result = await _controller.GetCurvePointById(-1);
 
-            Assert.IsType<NotFoundResult>(result.Result);
+            var notFound = Assert.IsType<NotFoundObjectResult>(result.Result);
+            Assert.Equal("The CurvePoint with ID -1 does not exist.", notFound.Value);
         }
 
         [Fact]
@@ -114,7 +115,8 @@ namespace Projet_7.Tests.Integration
 
             var result = await _controller.UpdateCurvePoint(-1, dto);
 
-            Assert.IsType<NotFoundResult>(result);
+            var notFound = Assert.IsType<NotFoundObjectResult>(result);
+            Assert.Equal("The CurvePoint with ID -1 does not exist.", notFound.Value);
         }
 
         [Fact]
@@ -135,7 +137,8 @@ namespace Projet_7.Tests.Integration
         {
             var result = await _controller.DeleteCurvePoint(-1);
 
-            Assert.IsType<NotFoundResult>(result);
+            var notFound = Assert.IsType<NotFoundObjectResult>(result);
+            Assert.Equal("The CurvePoint with ID -1 does not exist.", notFound.Value);
         }
     }
 }

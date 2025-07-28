@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Projet_7.Core.DTO;
 using Projet_7.Web.Services;
@@ -7,7 +6,6 @@ namespace Projet_7.Web.Controllers
 {
     [ApiController]
     [Route("[controller]")]
-    [Authorize(Roles = "Admin")]
     public class TradesController : ControllerBase
     {
         private readonly TradeService _service;
@@ -20,17 +18,19 @@ namespace Projet_7.Web.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAllTrades()
         {
-            var trades = await _service.GetAllAsync();
-            return Ok(trades);
+            var result = await _service.GetAllAsync();
+            if (result.IsFailure)
+                return BadRequest(result.Error);
+            return Ok(result.Value);
         }
 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetTradeById(int id)
         {
-            var trade = await _service.GetByIdAsync(id);
-            if (trade == null)
-                return NotFound();
-            return Ok(trade);
+            var result = await _service.GetByIdAsync(id);
+            if (result.IsFailure)
+                return NotFound(result.Error);
+            return Ok(result.Value);
         }
 
         [HttpPost]
@@ -51,16 +51,16 @@ namespace Projet_7.Web.Controllers
                 return BadRequest(ModelState);
             var result = await _service.UpdateAsync(id, dto);
             if (result.IsFailure)
-                return NotFound();
+                return NotFound(result.Error);
             return Ok(result.Value);
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteTrade(int id)
         {
-            var deleted = await _service.DeleteAsync(id);
-            if (!deleted)
-                return NotFound();
+            var result = await _service.DeleteAsync(id);
+            if (result.IsFailure)
+                return NotFound(result.Error);
             return NoContent();
         }
     }

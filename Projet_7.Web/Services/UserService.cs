@@ -19,7 +19,7 @@ namespace Projet_7.Web.Services
             _mapper = mapper;
         }
 
-        public async Task<IEnumerable<UserDto>> GetAllAsync()
+        public async Task<Result<IEnumerable<UserDto>>> GetAllAsync()
         {
             var users = await _userManager.Users.ToListAsync();
             var userDtos = new List<UserDto>();
@@ -28,24 +28,22 @@ namespace Projet_7.Web.Services
             {
                 var userDto = _mapper.Map<UserDto>(user);
                 var roles = await _userManager.GetRolesAsync(user);
-                userDto.Role = roles.FirstOrDefault() ?? string.Empty;
-
+                userDto.Roles = roles.ToList();
                 userDtos.Add(userDto);
             }
 
-            return userDtos;
+            return Result<IEnumerable<UserDto>>.Success(userDtos);
         }
 
-        public async Task<UserDto?> GetByIdAsync(int id)
+        public async Task<Result<UserDto>> GetByIdAsync(int id)
         {
             var user = await _userManager.FindByIdAsync(id.ToString());
             if (user == null)
-                return null;
+                return Result<UserDto>.Failure($"The User with ID {id} does not exist.");
             var userDto = _mapper.Map<UserDto>(user);
             var roles = await _userManager.GetRolesAsync(user);
-            userDto.Role = roles.FirstOrDefault() ?? string.Empty;
-
-            return userDto;
+            userDto.Roles = roles.ToList();
+            return Result<UserDto>.Success(userDto);
         }
 
         public async Task<Result<UserDto>> CreateAsync(CreateUserDto dto)
@@ -56,17 +54,17 @@ namespace Projet_7.Web.Services
             if (!result.Succeeded)
             {
                 var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-                return Result<UserDto>.Failure($"La création de l'utilisateur n'a pas abouti: {errors}");
+                return Result<UserDto>.Failure($"Failed to create user: {errors}");
             }
 
-            if (!string.IsNullOrEmpty(dto.Role))
+            if (dto.Roles != null && dto.Roles.Any())
             {
-                await _userManager.AddToRoleAsync(entity, dto.Role);
+                await _userManager.AddToRolesAsync(entity, dto.Roles);
             }
 
             var userDto = _mapper.Map<UserDto>(entity);
             var roles = await _userManager.GetRolesAsync(entity);
-            userDto.Role = roles.FirstOrDefault() ?? string.Empty;
+            userDto.Roles = roles.ToList();
 
             return Result<UserDto>.Success(userDto);
         }
@@ -75,35 +73,39 @@ namespace Projet_7.Web.Services
         {
             var existing = await _userManager.FindByIdAsync(id.ToString());
             if (existing == null)
-                return Result<UserDto>.Failure("L'utilisateur spécifié n'existe pas.");
+                return Result<UserDto>.Failure($"The User with ID {id} does not exist.");
 
             existing.UserName = dto.UserName;
             existing.FullName = dto.FullName;
 
             var currentRoles = await _userManager.GetRolesAsync(existing);
             await _userManager.RemoveFromRolesAsync(existing, currentRoles);
-            await _userManager.AddToRoleAsync(existing, dto.Role);
-
+            if (dto.Roles != null && dto.Roles.Any())
+            {
+                await _userManager.AddToRolesAsync(existing, dto.Roles);
+            }
 
             var result = await _userManager.UpdateAsync(existing);
 
             if (!result.Succeeded)
             {
                 var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-                return Result<UserDto>.Failure($"La mise à jour n'a pas abouti: {errors}");
+                return Result<UserDto>.Failure($"Failed to update user: {errors}");
             }
 
-            return Result<UserDto>.Success(_mapper.Map<UserDto>(existing));
+            var userDto = _mapper.Map<UserDto>(existing);
+            userDto.Roles = (await _userManager.GetRolesAsync(existing)).ToList();
+            return Result<UserDto>.Success(userDto);
         }
 
-        public async Task<bool> DeleteAsync(int id)
+        public async Task<Result<bool>> DeleteAsync(int id)
         {
             var existing = await _userManager.FindByIdAsync(id.ToString());
             if (existing == null)
-                return false;
+                return Result<bool>.Failure($"The User with ID {id} does not exist.");
 
             var result = await _userManager.DeleteAsync(existing);
-            return result.Succeeded;
+            return result.Succeeded ? Result<bool>.Success(true) : Result<bool>.Failure("Failed to delete user.");
         }
     }
 }

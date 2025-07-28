@@ -20,17 +20,19 @@ namespace Projet_7.Web.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAllUsers()
         {
-            var users = await _service.GetAllAsync();
-            return Ok(users);
+            var result = await _service.GetAllAsync();
+            if (result.IsFailure)
+                return BadRequest(result.Error);
+            return Ok(result.Value);
         }
 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetUserById(int id)
         {
-            var user = await _service.GetByIdAsync(id);
-            if (user == null)
-                return NotFound();
-            return Ok(user);
+            var result = await _service.GetByIdAsync(id);
+            if (result.IsFailure)
+                return NotFound(result.Error);
+            return Ok(result.Value);
         }
 
         [HttpPost]
@@ -51,16 +53,16 @@ namespace Projet_7.Web.Controllers
                 return BadRequest(ModelState);
             var result = await _service.UpdateAsync(id, dto);
             if (result.IsFailure)
-                return NotFound();
+                return NotFound(result.Error);
             return Ok(result.Value);
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteUser(int id)
         {
-            var deleted = await _service.DeleteAsync(id);
-            if (!deleted)
-                return NotFound();
+            var result = await _service.DeleteAsync(id);
+            if (result.IsFailure)
+                return NotFound(result.Error);
             return NoContent();
         }
     }

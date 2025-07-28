@@ -60,7 +60,8 @@ namespace Projet_7.Tests.Integration
         {
             var result = await _controller.GetRuleNameById(-1);
 
-            Assert.IsType<NotFoundResult>(result);
+            var notFound = Assert.IsType<NotFoundObjectResult>(result);
+            Assert.Equal("The RuleName with ID -1 does not exist.", notFound.Value);
         }
 
         [Fact]
@@ -114,7 +115,8 @@ namespace Projet_7.Tests.Integration
 
             var result = await _controller.UpdateRuleName(-1, dto);
 
-            Assert.IsType<NotFoundResult>(result);
+            var notFound = Assert.IsType<NotFoundObjectResult>(result);
+            Assert.Equal("The RuleName with ID -1 does not exist.", notFound.Value);
         }
 
         [Fact]
@@ -135,7 +137,8 @@ namespace Projet_7.Tests.Integration
         {
             var result = await _controller.DeleteRuleName(-1);
 
-            Assert.IsType<NotFoundResult>(result);
+            var notFound = Assert.IsType<NotFoundObjectResult>(result);
+            Assert.Equal("The RuleName with ID -1 does not exist.", notFound.Value);
         }
     }
 }

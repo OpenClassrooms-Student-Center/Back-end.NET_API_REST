@@ -11,12 +11,11 @@ namespace Projet_7.Core.DTO
         public string UserName { get; set; } = string.Empty;
 
         [JsonIgnore]
-        [Required(ErrorMessage = "Le mot de passe est obligatoire.")]
         [DataType(DataType.Password)]
         public string Password { get; set; } = string.Empty;
 
-        public string? FullName { get; set; } = string.Empty;
+        public string FullName { get; set; } = string.Empty;
 
-        public string Role { get; set; } = string.Empty;
+        public List<string> Roles { get; set; } = new();
     }
 }

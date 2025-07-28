@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Projet_7.Core.DTO;
 using Projet_7.Web.Services;
@@ -7,7 +6,6 @@ namespace Projet_7.Web.Controllers
 {
     [ApiController]
     [Route("[controller]")]
-    [Authorize(Roles = "Admin")]
     public class RatingsController : ControllerBase
     {
         private readonly RatingService _ratingService;
@@ -20,17 +18,19 @@ namespace Projet_7.Web.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAllRatings()
         {
-            var ratings = await _ratingService.GetAllAsync();
-            return Ok(ratings);
+            var result = await _ratingService.GetAllAsync();
+            if (result.IsFailure)
+                return BadRequest(result.Error);
+            return Ok(result.Value);
         }
 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetRatingById(int id)
         {
-            var rating = await _ratingService.GetByIdAsync(id);
-            if (rating == null)
-                return NotFound();
-            return Ok(rating);
+            var result = await _ratingService.GetByIdAsync(id);
+            if (result.IsFailure)
+                return NotFound(result.Error);
+            return Ok(result.Value);
         }
 
         [HttpPost]
@@ -51,16 +51,16 @@ namespace Projet_7.Web.Controllers
                 return BadRequest(ModelState);
             var result = await _ratingService.UpdateAsync(id, dto);
             if (result.IsFailure)
-                return NotFound();
+                return NotFound(result.Error);
             return Ok(result.Value);
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteRating(int id)
         {
-            var deleted = await _ratingService.DeleteAsync(id);
-            if (!deleted)
-                return NotFound();
+            var result = await _ratingService.DeleteAsync(id);
+            if (result.IsFailure)
+                return NotFound(result.Error);
             return NoContent();
         }
     }

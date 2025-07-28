@@ -52,19 +52,22 @@ namespace Projet_7.Tests.Unit
 
             var queryableUsers = users.AsQueryable().BuildMock();
             _userManagerMock.Setup(um => um.Users).Returns(queryableUsers);
+            _userManagerMock.Setup(um => um.GetRolesAsync(It.IsAny<User>()))
+                .ReturnsAsync(new List<string> { "User" });
 
             // Act
             var result = await _service.GetAllAsync();
 
             // Assert
-            Assert.NotNull(result);
-            Assert.Equal(2, result.Count());
-            Assert.Contains(result, u => u.UserName == "A");
-            Assert.Contains(result, u => u.UserName == "B");
+            Assert.True(result.IsSuccess);
+            Assert.NotNull(result.Value);
+            Assert.Equal(2, result.Value.Count());
+            Assert.Contains(result.Value, u => u.UserName == "A");
+            Assert.Contains(result.Value, u => u.UserName == "B");
         }
 
         [Fact]
-        public async Task GetByIdAsync_Should_Return_Null_When_User_Not_Found()
+        public async Task GetByIdAsync_Should_Return_Failure_When_User_Not_Found()
         {
             // Arrange
             _userManagerMock.Setup(um => um.FindByIdAsync(It.IsAny<string>()))
@@ -74,7 +77,8 @@ namespace Projet_7.Tests.Unit
             var result = await _service.GetByIdAsync(1);
 
             // Assert
-            Assert.Null(result);
+            Assert.True(result.IsFailure);
+            Assert.Equal("The User with ID 1 does not exist.", result.Error);
         }
 
         [Fact]
@@ -83,15 +87,18 @@ namespace Projet_7.Tests.Unit
             // Arrange
             var user = new User { Id = 1, UserName = "Test", FullName = "Test User"};
             _userManagerMock.Setup(um => um.FindByIdAsync("1")).ReturnsAsync(user);
+            _userManagerMock.Setup(um => um.GetRolesAsync(user))
+                .ReturnsAsync(new List<string> { "User" });
 
             // Act
             var result = await _service.GetByIdAsync(1);
 
             // Assert
-            Assert.NotNull(result);
-            Assert.Equal(1, result.Id);
-            Assert.Equal("Test", result.UserName);
-            Assert.Equal("Test User", result.FullName);
+            Assert.True(result.IsSuccess);
+            Assert.NotNull(result.Value);
+            Assert.Equal(1, result.Value.Id);
+            Assert.Equal("Test", result.Value.UserName);
+            Assert.Equal("Test User", result.Value.FullName);
         }
 
         [Fact]
@@ -99,7 +106,7 @@ namespace Projet_7.Tests.Unit
         {
             // Arrange
             var dto = new CreateUserDto { UserName = "Test", Password = "pass", FullName = "Test User"};
-            var identityResult = IdentityResult.Failed(new IdentityError { Description = "Creation failed" });
+            var identityResult = IdentityResult.Failed(new IdentityError { Description = "Failed to create user." });
 
             _userManagerMock.Setup(um => um.CreateAsync(It.IsAny<User>(), It.IsAny<string>()))
                 .ReturnsAsync(identityResult);
@@ -109,7 +116,7 @@ namespace Projet_7.Tests.Unit
 
             // Assert
             Assert.True(result.IsFailure);
-            Assert.Contains("Creation failed", result.Error);
+            Assert.Contains("Failed to create user.", result.Error);
         }
 
         [Fact]
@@ -122,6 +129,11 @@ namespace Projet_7.Tests.Unit
             _userManagerMock.Setup(um => um.CreateAsync(It.Is<User>(u => u.UserName == "Test"), "pass"))
                 .ReturnsAsync(identityResult)
                 .Callback<User, string>((user, password) => user.Id = 1);
+            _userManagerMock.Setup(um => um.AddToRoleAsync(It.IsAny<User>(), "User"))
+                .ReturnsAsync(IdentityResult.Success);
+
+            _userManagerMock.Setup(um => um.GetRolesAsync(It.IsAny<User>()))
+                .ReturnsAsync(new List<string> { "User" });
 
             // Act
             var result = await _service.CreateAsync(dto);
@@ -144,7 +156,7 @@ namespace Projet_7.Tests.Unit
 
             // Assert
             Assert.True(result.IsFailure);
-            Assert.Equal("L'utilisateur spécifié n'existe pas.", result.Error);
+            Assert.Equal("The User with ID 1 does not exist.", result.Error);
         }
 
         [Fact]
@@ -158,6 +170,12 @@ namespace Projet_7.Tests.Unit
 
             _userManagerMock.Setup(um => um.FindByIdAsync(userId.ToString())).ReturnsAsync(existing);
             _userManagerMock.Setup(um => um.UpdateAsync(existing)).ReturnsAsync(identityResult);
+            _userManagerMock.Setup(um => um.GetRolesAsync(existing))
+                .ReturnsAsync(new List<string> { "User" });
+            _userManagerMock.Setup(um => um.RemoveFromRolesAsync(existing, It.IsAny<IEnumerable<string>>()))
+                .ReturnsAsync(IdentityResult.Success);
+            _userManagerMock.Setup(um => um.AddToRoleAsync(existing, "Admin"))
+                .ReturnsAsync(IdentityResult.Success);
 
             // Act
             var result = await _service.UpdateAsync(userId, dto);
@@ -169,7 +187,7 @@ namespace Projet_7.Tests.Unit
         }
 
         [Fact]
-        public async Task DeleteAsync_Should_Return_True_When_User_Deleted()
+        public async Task DeleteAsync_Should_Return_Success_When_User_Deleted()
         {
             // Arrange
             var user = new User { Id = 1 };
@@ -182,11 +200,12 @@ namespace Projet_7.Tests.Unit
             var result = await _service.DeleteAsync(1);
 
             // Assert
-            Assert.True(result);
+            Assert.True(result.IsSuccess);
+            Assert.True(result.Value);
         }
 
         [Fact]
-        public async Task DeleteAsync_Should_Return_False_When_User_NotFound()
+        public async Task DeleteAsync_Should_Return_Failure_When_User_NotFound()
         {
             // Arrange
             _userManagerMock.Setup(um => um.FindByIdAsync(It.IsAny<string>()))
@@ -196,7 +215,8 @@ namespace Projet_7.Tests.Unit
             var result = await _service.DeleteAsync(999);
 
             // Assert
-            Assert.False(result);
+            Assert.True(result.IsFailure);
+            Assert.Equal("The User with ID 999 does not exist.", result.Error);
         }
     }
 }

@@ -1,13 +1,11 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Projet_7.Core.DTO;
 using Projet_7.Web.Services;
 
 namespace Projet_7.Web.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
-    [Authorize(Roles = "Admin")]
+    [Route("[controller]")]
     public class BidsController : ControllerBase
     {
         private readonly BidService _bidService;
@@ -20,18 +18,19 @@ namespace Projet_7.Web.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<BidDto>>> GetAllBids()
         {
-            var bids = await _bidService.GetAllAsync();
-            return Ok(bids);
+            var result = await _bidService.GetAllAsync();
+            if (result.IsFailure)
+                return BadRequest(result.Error);
+            return Ok(result.Value);
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<BidDto>> GetBidById(int id)
         {
-            var bid = await _bidService.GetByIdAsync(id);
-            if (bid == null)
-                return NotFound();
-
-            return Ok(bid);
+            var result = await _bidService.GetByIdAsync(id);
+            if (result.IsFailure)
+                return NotFound(result.Error);
+            return Ok(result.Value);
         }
 
         [HttpPost]
@@ -55,7 +54,7 @@ namespace Projet_7.Web.Controllers
                 return BadRequest(ModelState);
             var result = await _bidService.UpdateAsync(id, bidDto);
             if (result.IsFailure)
-                return NotFound();
+                return NotFound(result.Error);
 
             return Ok(result.Value);
         }
@@ -63,10 +62,9 @@ namespace Projet_7.Web.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteBid(int id)
         {
-            var success = await _bidService.DeleteAsync(id);
-            if (!success)
-                return NotFound();
-
+            var result = await _bidService.DeleteAsync(id);
+            if (result.IsFailure)
+                return NotFound(result.Error);
             return NoContent();
         }
     }

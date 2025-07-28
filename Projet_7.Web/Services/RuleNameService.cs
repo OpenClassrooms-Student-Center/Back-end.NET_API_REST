@@ -17,18 +17,19 @@ namespace Projet_7.Web.Services
             _mapper = mapper;
         }
 
-        public async Task<IEnumerable<RuleNameDto>> GetAllAsync()
+        public async Task<Result<IEnumerable<RuleNameDto>>> GetAllAsync()
         {
             var entities = await _ruleNameRepository.GetAllAsync();
-            return _mapper.Map<IEnumerable<RuleNameDto>>(entities);
+            var dtos = _mapper.Map<IEnumerable<RuleNameDto>>(entities);
+            return Result<IEnumerable<RuleNameDto>>.Success(dtos);
         }
 
-        public async Task<RuleNameDto?> GetByIdAsync(int id)
+        public async Task<Result<RuleNameDto>> GetByIdAsync(int id)
         {
             var entity = await _ruleNameRepository.GetByIdAsync(id);
             if (entity == null)
-                return null;
-            return _mapper.Map<RuleNameDto>(entity);
+                return Result<RuleNameDto>.Failure($"The RuleName with ID {id} does not exist.");
+            return Result<RuleNameDto>.Success(_mapper.Map<RuleNameDto>(entity));
         }
 
         public async Task<Result<RuleNameDto>> CreateAsync(RuleNameDto dto)
@@ -36,7 +37,7 @@ namespace Projet_7.Web.Services
             var entity = _mapper.Map<RuleName>(dto);
             var created = await _ruleNameRepository.CreateAsync(entity);
             if (created == null || created.Id <= 0)
-                return Result<RuleNameDto>.Failure("La création de la règle n'a pas abouti.");
+                return Result<RuleNameDto>.Failure("Failed to create RuleName.");
             return Result<RuleNameDto>.Success(_mapper.Map<RuleNameDto>(created));
         }
 
@@ -44,18 +45,19 @@ namespace Projet_7.Web.Services
         {
             var existing = await _ruleNameRepository.GetByIdAsync(id);
             if (existing == null)
-                return Result<RuleNameDto>.Failure("La règle spécifiée n'existe pas.");
+                return Result<RuleNameDto>.Failure($"The RuleName with ID {id} does not exist.");
             _mapper.Map(dto, existing);
             await _ruleNameRepository.UpdateAsync(existing);
             return Result<RuleNameDto>.Success(_mapper.Map<RuleNameDto>(existing));
         }
 
-        public async Task<bool> DeleteAsync(int id)
+        public async Task<Result<bool>> DeleteAsync(int id)
         {
             var existing = await _ruleNameRepository.GetByIdAsync(id);
             if (existing == null)
-                return false;
-            return await _ruleNameRepository.DeleteAsync(existing);
+                return Result<bool>.Failure($"The RuleName with ID {id} does not exist.");
+            var deleted = await _ruleNameRepository.DeleteAsync(existing);
+            return deleted ? Result<bool>.Success(true) : Result<bool>.Failure("Failed to delete RuleName.");
         }
     }
 }

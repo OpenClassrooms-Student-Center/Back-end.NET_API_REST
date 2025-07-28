@@ -34,20 +34,22 @@ namespace Projet_7.Tests.Unit
 
             var result = await _service.GetAllAsync();
 
-            Assert.NotNull(result);
-            Assert.Equal(2, result.Count());
-            Assert.Contains(result, b => b.Account == "A" && b.BidType == "Type1");
-            Assert.Contains(result, b => b.Account == "B" && b.BidType == "Type2");
+            Assert.True(result.IsSuccess);
+            Assert.NotNull(result.Value);
+            Assert.Equal(2, result.Value.Count());
+            Assert.Contains(result.Value, b => b.Account == "A" && b.BidType == "Type1");
+            Assert.Contains(result.Value, b => b.Account == "B" && b.BidType == "Type2");
         }
 
         [Fact]
-        public async Task GetByIdAsync_Should_Return_Null_When_Bid_Not_Found()
+        public async Task GetByIdAsync_Should_Return_Failure_When_Bid_Not_Found()
         {
             _repoMock.Setup(r => r.GetByIdAsync(It.IsAny<int>())).ReturnsAsync((Bid?)null);
 
             var result = await _service.GetByIdAsync(1);
 
-            Assert.Null(result);
+            Assert.True(result.IsFailure);
+            Assert.Equal("The Bid with ID 1 does not exist.", result.Error);
         }
 
         [Fact]
@@ -65,13 +67,13 @@ namespace Projet_7.Tests.Unit
 
             var result = await _service.GetByIdAsync(1);
 
-            Assert.NotNull(result);
-            Assert.Equal(1, result.Id);
-            Assert.Equal("TestAccount", result.Account);
-            Assert.Equal("TestType", result.BidType);
-            Assert.Equal(100, result.BidQuantity);
+            Assert.True(result.IsSuccess);
+            Assert.NotNull(result.Value);
+            Assert.Equal(1, result.Value.Id);
+            Assert.Equal("TestAccount", result.Value.Account);
+            Assert.Equal("TestType", result.Value.BidType);
+            Assert.Equal(100, result.Value.BidQuantity);
         }
-
 
         [Fact]
         public async Task CreateAsync_Should_Return_Failure_When_Repository_Returns_Null()
@@ -90,9 +92,8 @@ namespace Projet_7.Tests.Unit
             var result = await _service.CreateAsync(dto);
 
             Assert.True(result.IsFailure);
-            Assert.Equal("La création de l'offre n'a pas abouti.", result.Error);
+            Assert.Equal("Failed to create Bid.", result.Error);
         }
-
 
         [Fact]
         public async Task CreateAsync_Should_Return_Success_When_Valid()
@@ -132,7 +133,7 @@ namespace Projet_7.Tests.Unit
             var result = await _service.UpdateAsync(1, new BidDto());
 
             Assert.True(result.IsFailure);
-            Assert.Equal("L'offre spécifiée n'existe pas.", result.Error);
+            Assert.Equal("The Bid with ID 1 does not exist.", result.Error);
         }
 
         [Fact]
@@ -168,10 +169,8 @@ namespace Projet_7.Tests.Unit
             Assert.Equal(42, result.Value.BidQuantity);
         }
 
-
-
         [Fact]
-        public async Task DeleteAsync_Should_Return_True_When_Bid_Deleted()
+        public async Task DeleteAsync_Should_Return_Success_When_Bid_Deleted()
         {
             var bid = new Bid { Id = 1 };
             _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(bid);
@@ -179,18 +178,20 @@ namespace Projet_7.Tests.Unit
 
             var result = await _service.DeleteAsync(1);
 
-            Assert.True(result);
+            Assert.True(result.IsSuccess);
+            Assert.True(result.Value);
         }
 
         [Fact]
-        public async Task DeleteAsync_Should_Return_False_When_Bid_NotFound()
+        public async Task DeleteAsync_Should_Return_Failure_When_Bid_NotFound()
         {
             _repoMock.Setup(r => r.GetByIdAsync(It.IsAny<int>()))
                      .ReturnsAsync((Bid?)null);
 
             var result = await _service.DeleteAsync(999);
 
-            Assert.False(result);
+            Assert.True(result.IsFailure);
+            Assert.Equal("The Bid with ID 999 does not exist.", result.Error);
         }
 
     }

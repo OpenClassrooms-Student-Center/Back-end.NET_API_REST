@@ -1,5 +1,4 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using System.Text.Json.Serialization;
 
 namespace Projet_7.Core.DTO
 {
@@ -16,6 +15,6 @@ namespace Projet_7.Core.DTO
 
         public string? FullName { get; set; } = string.Empty;
 
-        public string? Role { get; set; } = string.Empty;
+        public List<string> Roles { get; set; } = new();
     }
 }

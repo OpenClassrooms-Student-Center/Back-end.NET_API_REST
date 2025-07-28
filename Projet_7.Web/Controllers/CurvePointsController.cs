@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Projet_7.Core.DTO;
 using Projet_7.Web.Services;
@@ -6,8 +5,7 @@ using Projet_7.Web.Services;
 namespace Projet_7.Web.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
-    [Authorize(Roles = "Admin")]
+    [Route("[controller]")]
     public class CurvePointsController : ControllerBase
     {
         private readonly CurvePointService _curvePointService;
@@ -20,18 +18,19 @@ namespace Projet_7.Web.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<CurvePointDto>>> GetAllCurvePoints()
         {
-            var points = await _curvePointService.GetAllAsync();
-            return Ok(points);
+            var result = await _curvePointService.GetAllAsync();
+            if (result.IsFailure)
+                return BadRequest(result.Error);
+            return Ok(result.Value);
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<CurvePointDto>> GetCurvePointById(int id)
         {
-            var point = await _curvePointService.GetByIdAsync(id);
-            if (point == null)
-                return NotFound();
-
-            return Ok(point);
+            var result = await _curvePointService.GetByIdAsync(id);
+            if (result.IsFailure)
+                return NotFound(result.Error);
+            return Ok(result.Value);
         }
 
         [HttpPost]
@@ -54,7 +53,7 @@ namespace Projet_7.Web.Controllers
                 return BadRequest(ModelState);
             var result = await _curvePointService.UpdateAsync(id, curvePointDto);
             if (result.IsFailure)
-                return NotFound();
+                return NotFound(result.Error);
 
             return Ok(result.Value);
         }
@@ -62,10 +61,9 @@ namespace Projet_7.Web.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteCurvePoint(int id)
         {
-            var success = await _curvePointService.DeleteAsync(id);
-            if (!success)
-                return NotFound();
-
+            var result = await _curvePointService.DeleteAsync(id);
+            if (result.IsFailure)
+                return NotFound(result.Error);
             return NoContent();
         }
     }

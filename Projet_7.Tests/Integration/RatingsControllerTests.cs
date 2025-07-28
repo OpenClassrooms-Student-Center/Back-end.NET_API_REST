@@ -60,7 +60,8 @@ namespace Projet_7.Tests.Integration
         {
             var result = await _controller.GetRatingById(-1);
 
-            Assert.IsType<NotFoundResult>(result);
+            var notFound = Assert.IsType<NotFoundObjectResult>(result);
+            Assert.Equal("The Rating with ID -1 does not exist.", notFound.Value);
         }
 
         [Fact]
@@ -114,7 +115,8 @@ namespace Projet_7.Tests.Integration
 
             var result = await _controller.UpdateRating(-1, dto);
 
-            Assert.IsType<NotFoundResult>(result);
+            var notFound = Assert.IsType<NotFoundObjectResult>(result);
+            Assert.Equal("The Rating with ID -1 does not exist.", notFound.Value);
         }
 
         [Fact]
@@ -135,7 +137,8 @@ namespace Projet_7.Tests.Integration
         {
             var result = await _controller.DeleteRating(-1);
 
-            Assert.IsType<NotFoundResult>(result);
+            var notFound = Assert.IsType<NotFoundObjectResult>(result);
+            Assert.Equal("The Rating with ID -1 does not exist.", notFound.Value);
         }
     }
 }

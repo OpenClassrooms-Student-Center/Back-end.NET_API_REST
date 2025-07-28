@@ -17,18 +17,19 @@ namespace Projet_7.Web.Services
             _mapper = mapper;
         }
 
-        public async Task<IEnumerable<TradeDto>> GetAllAsync()
+        public async Task<Result<IEnumerable<TradeDto>>> GetAllAsync()
         {
             var entities = await _tradeRepository.GetAllAsync();
-            return _mapper.Map<IEnumerable<TradeDto>>(entities);
+            var dtos = _mapper.Map<IEnumerable<TradeDto>>(entities);
+            return Result<IEnumerable<TradeDto>>.Success(dtos);
         }
 
-        public async Task<TradeDto?> GetByIdAsync(int id)
+        public async Task<Result<TradeDto>> GetByIdAsync(int id)
         {
             var entity = await _tradeRepository.GetByIdAsync(id);
             if (entity == null)
-                return null;
-            return _mapper.Map<TradeDto>(entity);
+                return Result<TradeDto>.Failure($"The Trade with ID {id} does not exist.");
+            return Result<TradeDto>.Success(_mapper.Map<TradeDto>(entity));
         }
 
         public async Task<Result<TradeDto>> CreateAsync(TradeDto dto)
@@ -36,7 +37,7 @@ namespace Projet_7.Web.Services
             var entity = _mapper.Map<Trade>(dto);
             var created = await _tradeRepository.CreateAsync(entity);
             if (created == null || created.Id <= 0)
-                return Result<TradeDto>.Failure("La création du trade n'a pas abouti.");
+                return Result<TradeDto>.Failure("Failed to create Trade.");
             return Result<TradeDto>.Success(_mapper.Map<TradeDto>(created));
         }
 
@@ -44,18 +45,19 @@ namespace Projet_7.Web.Services
         {
             var existing = await _tradeRepository.GetByIdAsync(id);
             if (existing == null)
-                return Result<TradeDto>.Failure("Le trade spécifié n'existe pas.");
+                return Result<TradeDto>.Failure($"The Trade with ID {id} does not exist.");
             _mapper.Map(dto, existing);
             await _tradeRepository.UpdateAsync(existing);
             return Result<TradeDto>.Success(_mapper.Map<TradeDto>(existing));
         }
 
-        public async Task<bool> DeleteAsync(int id)
+        public async Task<Result<bool>> DeleteAsync(int id)
         {
             var existing = await _tradeRepository.GetByIdAsync(id);
             if (existing == null)
-                return false;
-            return await _tradeRepository.DeleteAsync(existing);
+                return Result<bool>.Failure($"The Trade with ID {id} does not exist.");
+            var deleted = await _tradeRepository.DeleteAsync(existing);
+            return deleted ? Result<bool>.Success(true) : Result<bool>.Failure("Failed to delete Trade.");
         }
     }
 }

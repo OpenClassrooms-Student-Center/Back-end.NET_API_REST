@@ -33,20 +33,22 @@ namespace Projet_7.Tests.Unit
 
             var result = await _service.GetAllAsync();
 
-            Assert.NotNull(result);
-            Assert.Equal(2, result.Count());
-            Assert.Contains(result, t => t.Account == "A");
-            Assert.Contains(result, t => t.Account == "B");
+            Assert.True(result.IsSuccess);
+            Assert.NotNull(result.Value);
+            Assert.Equal(2, result.Value.Count());
+            Assert.Contains(result.Value, t => t.Account == "A");
+            Assert.Contains(result.Value, t => t.Account == "B");
         }
 
         [Fact]
-        public async Task GetByIdAsync_Should_Return_Null_When_Trade_Not_Found()
+        public async Task GetByIdAsync_Should_Return_Failure_When_Trade_Not_Found()
         {
             _repoMock.Setup(r => r.GetByIdAsync(It.IsAny<int>())).ReturnsAsync((Trade?)null);
 
             var result = await _service.GetByIdAsync(1);
 
-            Assert.Null(result);
+            Assert.True(result.IsFailure);
+            Assert.Equal("The Trade with ID 1 does not exist.", result.Error);
         }
 
         [Fact]
@@ -57,9 +59,10 @@ namespace Projet_7.Tests.Unit
 
             var result = await _service.GetByIdAsync(1);
 
-            Assert.NotNull(result);
-            Assert.Equal(1, result.Id);
-            Assert.Equal("Test", result.Account);
+            Assert.True(result.IsSuccess);
+            Assert.NotNull(result.Value);
+            Assert.Equal(1, result.Value.Id);
+            Assert.Equal("Test", result.Value.Account);
         }
 
         [Fact]
@@ -71,7 +74,7 @@ namespace Projet_7.Tests.Unit
             var result = await _service.CreateAsync(dto);
 
             Assert.True(result.IsFailure);
-            Assert.Equal("La création du trade n'a pas abouti.", result.Error);
+            Assert.Equal("Failed to create Trade.", result.Error);
         }
 
         [Fact]
@@ -96,7 +99,7 @@ namespace Projet_7.Tests.Unit
             var result = await _service.UpdateAsync(1, new TradeDto());
 
             Assert.True(result.IsFailure);
-            Assert.Equal("Le trade spécifié n'existe pas.", result.Error);
+            Assert.Equal("The Trade with ID 1 does not exist.", result.Error);
         }
 
         [Fact]
@@ -116,7 +119,7 @@ namespace Projet_7.Tests.Unit
         }
 
         [Fact]
-        public async Task DeleteAsync_Should_Return_True_When_Trade_Deleted()
+        public async Task DeleteAsync_Should_Return_Success_When_Trade_Deleted()
         {
             var trade = new Trade { Id = 1 };
             _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(trade);
@@ -124,17 +127,19 @@ namespace Projet_7.Tests.Unit
 
             var result = await _service.DeleteAsync(1);
 
-            Assert.True(result);
+            Assert.True(result.IsSuccess);
+            Assert.True(result.Value);
         }
 
         [Fact]
-        public async Task DeleteAsync_Should_Return_False_When_Trade_NotFound()
+        public async Task DeleteAsync_Should_Return_Failure_When_Trade_NotFound()
         {
             _repoMock.Setup(r => r.GetByIdAsync(It.IsAny<int>())).ReturnsAsync((Trade?)null);
 
             var result = await _service.DeleteAsync(999);
 
-            Assert.False(result);
+            Assert.True(result.IsFailure);
+            Assert.Equal("The Trade with ID 999 does not exist.", result.Error);
         }
     }
 }

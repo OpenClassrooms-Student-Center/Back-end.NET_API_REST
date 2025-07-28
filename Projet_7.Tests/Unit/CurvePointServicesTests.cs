@@ -33,20 +33,22 @@ namespace Projet_7.Tests.Unit
 
             var result = await _service.GetAllAsync();
 
-            Assert.NotNull(result);
-            Assert.Equal(2, result.Count());
-            Assert.Contains(result, c => c.CurveId == 1 && c.Term == 2.0);
-            Assert.Contains(result, c => c.CurveId == 2 && c.Term == 3.0);
+            Assert.True(result.IsSuccess);
+            Assert.NotNull(result.Value);
+            Assert.Equal(2, result.Value.Count());
+            Assert.Contains(result.Value, c => c.CurveId == 1 && c.Term == 2.0);
+            Assert.Contains(result.Value, c => c.CurveId == 2 && c.Term == 3.0);
         }
 
         [Fact]
-        public async Task GetByIdAsync_Should_Return_Null_When_Not_Found()
+        public async Task GetByIdAsync_Should_Return_Failure_When_Not_Found()
         {
             _repoMock.Setup(r => r.GetByIdAsync(It.IsAny<int>())).ReturnsAsync((CurvePoint?)null);
 
             var result = await _service.GetByIdAsync(1);
 
-            Assert.Null(result);
+            Assert.True(result.IsFailure);
+            Assert.Equal("The CurvePoint with ID 1 does not exist.", result.Error);
         }
 
         [Fact]
@@ -57,11 +59,12 @@ namespace Projet_7.Tests.Unit
 
             var result = await _service.GetByIdAsync(1);
 
-            Assert.NotNull(result);
-            Assert.Equal(1, result.Id);
-            Assert.Equal((byte)2, result.CurveId);
-            Assert.Equal(3.5, result.Term);
-            Assert.Equal(1.1, result.CurvePointValue);
+            Assert.True(result.IsSuccess);
+            Assert.NotNull(result.Value);
+            Assert.Equal(1, result.Value.Id);
+            Assert.Equal((byte)2, result.Value.CurveId);
+            Assert.Equal(3.5, result.Value.Term);
+            Assert.Equal(1.1, result.Value.CurvePointValue);
         }
 
         [Fact]
@@ -73,7 +76,7 @@ namespace Projet_7.Tests.Unit
             var result = await _service.CreateAsync(dto);
 
             Assert.True(result.IsFailure);
-            Assert.Equal("La création du point n'a pas abouti.", result.Error);
+            Assert.Equal("Failed to create CurvePoint.", result.Error);
         }
 
         [Fact]
@@ -100,7 +103,7 @@ namespace Projet_7.Tests.Unit
             var result = await _service.UpdateAsync(1, new CurvePointDto());
 
             Assert.True(result.IsFailure);
-            Assert.Equal("Le point spécifié n'existe pas.", result.Error);
+            Assert.Equal("The CurvePoint with ID 1 does not exist.", result.Error);
         }
 
         [Fact]
@@ -122,7 +125,7 @@ namespace Projet_7.Tests.Unit
         }
 
         [Fact]
-        public async Task DeleteAsync_Should_Return_True_When_Deleted()
+        public async Task DeleteAsync_Should_Return_Success_When_Deleted()
         {
             var point = new CurvePoint { Id = 1 };
             _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(point);
@@ -130,17 +133,19 @@ namespace Projet_7.Tests.Unit
 
             var result = await _service.DeleteAsync(1);
 
-            Assert.True(result);
+            Assert.True(result.IsSuccess);
+            Assert.True(result.Value);
         }
 
         [Fact]
-        public async Task DeleteAsync_Should_Return_False_When_NotFound()
+        public async Task DeleteAsync_Should_Return_Failure_When_NotFound()
         {
             _repoMock.Setup(r => r.GetByIdAsync(It.IsAny<int>())).ReturnsAsync((CurvePoint?)null);
 
             var result = await _service.DeleteAsync(999);
 
-            Assert.False(result);
+            Assert.True(result.IsFailure);
+            Assert.Equal("The CurvePoint with ID 999 does not exist.", result.Error);
         }
     }
 }
