@@ -63,15 +63,8 @@ builder.Services.AddScoped<RuleNameService>();
 builder.Services.AddScoped<IRatingRepository, RatingRepository>();
 builder.Services.AddScoped<RatingService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
-builder.Services.AddScoped<RoleInitializerService>();
 
 var app = builder.Build();
-
-using (var scope = app.Services.CreateScope())
-{
-    var roleInitializer = scope.ServiceProvider.GetRequiredService<RoleInitializerService>();
-    await roleInitializer.InitializeAsync();
-}
 
 if (app.Environment.IsDevelopment())
 {

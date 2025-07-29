@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Projet_7.Core.DTO;
 using Projet_7.Web.Services;
 
@@ -6,6 +7,7 @@ namespace Projet_7.Web.Controllers
 {
     [ApiController]
     [Route("[controller]")]
+    [Authorize(Roles = "User,Admin")]
     public class BidsController : ControllerBase
     {
         private readonly BidService _bidService;

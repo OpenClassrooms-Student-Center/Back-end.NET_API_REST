@@ -24,6 +24,47 @@ namespace Projet_7.Data.Data
             builder.Entity<Trade>().Property(c => c.CreationDate)
                 .HasDefaultValueSql("GETUTCDATE()")
                 .ValueGeneratedOnAdd();
+
+            // Seed des rôles
+            builder.Entity<IdentityRole<int>>().HasData(
+                new IdentityRole<int>
+                {
+                    Id = 1,
+                    Name = "Admin",
+                    NormalizedName = "ADMIN"
+                },
+                new IdentityRole<int>
+                {
+                    Id = 2,
+                    Name = "User",
+                    NormalizedName = "USER"
+                }
+            );
+
+            // Seed de l'utilisateur Admin
+            var hasher = new PasswordHasher<User>();
+            var adminUser = new User
+            {
+                Id = 1,
+                UserName = "Admin",
+                NormalizedUserName = "ADMIN",
+                FullName = "AdminTest",
+                SecurityStamp = Guid.NewGuid().ToString()
+            };
+            adminUser.PasswordHash = hasher.HashPassword(adminUser, "Admin123!");
+
+            builder.Entity<User>().HasData(adminUser);
+
+            // Association User-Role
+            builder.Entity<IdentityUserRole<int>>().HasData(
+                new IdentityUserRole<int>
+                {
+                    UserId = 1,
+                    RoleId = 1 // Admin role
+                }
+            );
         }
+
+
     }
 }
