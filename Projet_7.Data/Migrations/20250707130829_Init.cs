@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -6,6 +7,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Projet_7.Data.Migrations
 {
     /// <inheritdoc />
+    /// 
+    [ExcludeFromCodeCoverage]
     public partial class Init : Migration
     {
         /// <inheritdoc />

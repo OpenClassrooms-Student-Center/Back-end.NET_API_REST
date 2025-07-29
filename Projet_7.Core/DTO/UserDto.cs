@@ -7,7 +7,7 @@ namespace Projet_7.Core.DTO
     {
         public int Id { get; set; }
 
-        [Required(ErrorMessage = "Le nom d'utilisateur est obligatoire.")]
+        [Required(ErrorMessage = "User name is required.")]
         public string UserName { get; set; } = string.Empty;
 
         [JsonIgnore]
