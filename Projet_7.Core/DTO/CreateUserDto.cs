@@ -1,0 +1,20 @@
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace Projet_7.Core.DTO
+{
+    public class CreateUserDto
+    {
+        public int Id { get; set; }
+
+        [Required(ErrorMessage = "User name is required.")]
+        public string UserName { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Password is required.")]
+        [DataType(DataType.Password)]
+        public string Password { get; set; } = string.Empty;
+
+        public string? FullName { get; set; } = string.Empty;
+
+        public List<string> Roles { get; set; } = new();
+    }
+}

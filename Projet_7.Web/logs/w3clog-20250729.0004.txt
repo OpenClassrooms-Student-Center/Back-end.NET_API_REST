@@ -1,0 +1,46 @@
+#Version: 1.0
+#Start-Date: 2025-07-29 15:55:24
+#Fields: date time c-ip cs-username s-computername s-ip s-port cs-method cs-uri-stem cs-uri-query sc-status time-taken cs-version cs-host cs(User-Agent) cs(Cookie) cs(Referer)
+2025-07-29 15:55:24 ::1 - DESKTOP-BCKTAOS ::1 7210 GET /Users - 401 50.6575 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:55:24 ::1 - DESKTOP-BCKTAOS ::1 7210 POST /Users - 401 1.6165 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:55:24 ::1 - DESKTOP-BCKTAOS ::1 7210 GET /Trades - 401 1.329 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:55:24 ::1 - DESKTOP-BCKTAOS ::1 7210 POST /Login/login - 200 253.8306 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:55:25 ::1 Admin DESKTOP-BCKTAOS ::1 7210 POST /Users - 201 354.0466 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:55:25 ::1 Admin DESKTOP-BCKTAOS ::1 7210 GET /Users - 200 24.0786 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:55:25 ::1 Admin DESKTOP-BCKTAOS ::1 7210 PUT /Users/2 - 200 69.5869 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:55:25 ::1 - DESKTOP-BCKTAOS ::1 7210 POST /Login/login - 200 78.3806 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:55:25 ::1 UserTest DESKTOP-BCKTAOS ::1 7210 GET /Users - 403 1.3853 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:55:26 ::1 UserTest DESKTOP-BCKTAOS ::1 7210 POST /Users - 403 0.4557 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:55:26 ::1 UserTest DESKTOP-BCKTAOS ::1 7210 POST /Bids - 403 0.2588 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:55:26 ::1 UserTest DESKTOP-BCKTAOS ::1 7210 GET /Bids - 403 0.4608 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:55:26 ::1 UserTest DESKTOP-BCKTAOS ::1 7210 DELETE /Bids/85 - 403 0.419 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:55:26 ::1 - DESKTOP-BCKTAOS ::1 7210 POST /Login/login - 200 81.0594 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:55:26 ::1 Admin DESKTOP-BCKTAOS ::1 7210 DELETE /Users/2 - 204 25.3243 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:55:26 ::1 - DESKTOP-BCKTAOS ::1 7210 GET /Users - 401 2.773 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:56:06 ::1 - DESKTOP-BCKTAOS ::1 7210 POST /Login/login - 200 134.319 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:56:09 ::1 Admin DESKTOP-BCKTAOS ::1 7210 GET /Users - 200 9.3345 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:56:18 ::1 Admin DESKTOP-BCKTAOS ::1 7210 POST /Users - 201 139.9609 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:56:26 ::1 Admin DESKTOP-BCKTAOS ::1 7210 GET /Users - 200 10.6287 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:56:33 ::1 Admin DESKTOP-BCKTAOS ::1 7210 PUT /Users/3 - 200 24.8468 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:19 ::1 Admin DESKTOP-BCKTAOS ::1 7210 POST /Users - 400 81.5454 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:24 ::1 Admin DESKTOP-BCKTAOS ::1 7210 DELETE /Users/3 - 204 9.241 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:29 ::1 - DESKTOP-BCKTAOS ::1 7210 POST /Login/login - 200 71.5075 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:33 ::1 Admin DESKTOP-BCKTAOS ::1 7210 POST /Users - 201 79.5124 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:39 ::1 Admin DESKTOP-BCKTAOS ::1 7210 PUT /Users/4 - 200 40.3772 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:44 ::1 Admin DESKTOP-BCKTAOS ::1 7210 DELETE /Users/4 - 204 11.2002 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:51 ::1 - DESKTOP-BCKTAOS ::1 7210 GET /Users - 401 0.1179 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:51 ::1 - DESKTOP-BCKTAOS ::1 7210 POST /Users - 401 0.0943 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:51 ::1 - DESKTOP-BCKTAOS ::1 7210 GET /Trades - 401 0.0957 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:51 ::1 - DESKTOP-BCKTAOS ::1 7210 POST /Login/login - 200 172.942 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:51 ::1 Admin DESKTOP-BCKTAOS ::1 7210 POST /Users - 201 83.1051 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:52 ::1 Admin DESKTOP-BCKTAOS ::1 7210 GET /Users - 200 10.6739 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:52 ::1 Admin DESKTOP-BCKTAOS ::1 7210 PUT /Users/5 - 200 65.4195 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:52 ::1 - DESKTOP-BCKTAOS ::1 7210 POST /Login/login - 200 127.8496 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:52 ::1 UserTest DESKTOP-BCKTAOS ::1 7210 GET /Users - 403 0.2768 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:52 ::1 UserTest DESKTOP-BCKTAOS ::1 7210 POST /Users - 403 0.3081 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:52 ::1 UserTest DESKTOP-BCKTAOS ::1 7210 POST /Bids - 201 80.4396 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:52 ::1 UserTest DESKTOP-BCKTAOS ::1 7210 GET /Bids - 200 26.3639 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:53 ::1 UserTest DESKTOP-BCKTAOS ::1 7210 DELETE /Bids/1 - 204 23.7408 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:53 ::1 - DESKTOP-BCKTAOS ::1 7210 POST /Login/login - 200 75.9064 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:53 ::1 Admin DESKTOP-BCKTAOS ::1 7210 DELETE /Users/5 - 204 8.9651 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
+2025-07-29 15:57:53 ::1 - DESKTOP-BCKTAOS ::1 7210 GET /Users - 401 0.5922 HTTP/1.1 localhost:7210 PostmanRuntime/7.44.1 - -
