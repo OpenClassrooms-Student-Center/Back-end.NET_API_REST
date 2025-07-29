@@ -1,13 +1,14 @@
 using AutoMapper;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using MockQueryable;
 using Moq;
 using Projet_7.Core.Domain;
 using Projet_7.Core.DTO;
 using Projet_7.Core.Mappings;
 using Projet_7.Web.Services;
-using MockQueryable;
 
 namespace Projet_7.Tests.Unit
 {
@@ -37,7 +38,7 @@ namespace Projet_7.Tests.Unit
             _mapper = config.CreateMapper();
 
             // Create service
-            _service = new UserService(_userManagerMock.Object, _mapper);
+            _service = new UserService(_userManagerMock.Object, _mapper, NullLogger<UserService>.Instance);
         }
 
         [Fact]

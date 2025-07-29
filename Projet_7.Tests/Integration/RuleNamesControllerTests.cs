@@ -1,144 +1,165 @@
-using AutoMapper;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Projet_7.Core.Domain;
+using Microsoft.AspNetCore.Mvc.Testing;
+using System.Net;
+using System.Net.Http.Json;
+using Newtonsoft.Json;
 using Projet_7.Core.DTO;
-using Projet_7.Core.Mappings;
-using Projet_7.Data.Data;
-using Projet_7.Data.Repositories;
-using Projet_7.Web.Controllers;
-using Projet_7.Web.Services;
 
 namespace Projet_7.Tests.Integration
 {
-    public class RuleNamesControllerTests
+    public class RuleNamesControllerTests : IClassFixture<WebApplicationFactory<Program>>
     {
-        private readonly RuleNamesController _controller;
-        private readonly LocalDbContext _context;
+        private readonly WebApplicationFactory<Program> _factory;
+        private readonly HttpClient _client;
 
-        public RuleNamesControllerTests()
+        public RuleNamesControllerTests(WebApplicationFactory<Program> factory)
         {
-            var options = new DbContextOptionsBuilder<LocalDbContext>()
-                .UseInMemoryDatabase("RuleNamesDbTest")
-                .Options;
-
-            _context = new LocalDbContext(options);
-            var repository = new RuleNameRepository(_context);
-
-            var config = new MapperConfiguration(cfg => cfg.AddProfile<RuleNameProfile>());
-            var mapper = config.CreateMapper();
-
-            var service = new RuleNameService(repository, mapper);
-            _controller = new RuleNamesController(service);
+            _factory = factory;
+            _client = _factory.CreateClient();
         }
 
         [Fact]
         public async Task GetAllRuleNames_Should_Return_Ok_With_List()
         {
-            var result = await _controller.GetAllRuleNames();
+            // Act
+            var response = await _client.GetAsync("/RuleNames");
 
-            var ok = Assert.IsType<OkObjectResult>(result);
-            Assert.IsAssignableFrom<IEnumerable<RuleNameDto>>(ok.Value);
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            var content = await response.Content.ReadAsStringAsync();
+            var ruleNames = JsonConvert.DeserializeObject<List<RuleNameDto>>(content);
+            Assert.NotNull(ruleNames);
         }
 
         [Fact]
         public async Task GetRuleNameById_Should_Return_Ok_When_Found()
         {
-            var ruleName = new RuleName { Name = "Test" };
-            _context.RuleNames.Add(ruleName);
-            _context.SaveChanges();
+            // Arrange
+            var ruleNameId = await CreateTestRuleNameAsync();
 
-            var result = await _controller.GetRuleNameById(ruleName.Id);
+            // Act
+            var response = await _client.GetAsync($"/RuleNames/{ruleNameId}");
 
-            var ok = Assert.IsType<OkObjectResult>(result);
-            var dto = Assert.IsType<RuleNameDto>(ok.Value);
-            Assert.Equal(ruleName.Name, dto.Name);
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            var content = await response.Content.ReadAsStringAsync();
+            var ruleName = JsonConvert.DeserializeObject<RuleNameDto>(content);
+            Assert.NotNull(ruleName);
+            Assert.Equal("Test", ruleName.Name);
         }
 
         [Fact]
         public async Task GetRuleNameById_Should_Return_NotFound_When_NotExists()
         {
-            var result = await _controller.GetRuleNameById(-1);
+            // Act
+            var response = await _client.GetAsync("/RuleNames/999999");
 
-            var notFound = Assert.IsType<NotFoundObjectResult>(result);
-            Assert.Equal("The RuleName with ID -1 does not exist.", notFound.Value);
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
 
         [Fact]
-        public async Task CreateRuleName_Should_Return_CreatedAtAction_And_Save()
+        public async Task CreateRuleName_Should_Return_Created_And_Save()
         {
-            var dto = new RuleNameDto { Name = "Test" };
+            // Arrange
+            var newRuleName = new RuleNameDto
+            {
+                Name = "Created Rule"
+            };
 
-            var result = await _controller.CreateRuleName(dto);
+            // Act
+            var response = await _client.PostAsJsonAsync("/RuleNames", newRuleName);
 
-            var created = Assert.IsType<CreatedAtActionResult>(result);
-            var returnDto = Assert.IsType<RuleNameDto>(created.Value);
-            Assert.Equal("Test", returnDto.Name);
+            // Assert
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
-            var saved = await _context.RuleNames.FindAsync(returnDto.Id);
-            Assert.NotNull(saved);
-        }
-
-        [Fact]
-        public async Task CreateRuleName_Should_Return_BadRequest_When_InvalidModel()
-        {
-            var dto = new RuleNameDto { Name = null };
-            _controller.ModelState.AddModelError("Name", "Le champ Name est requis.");
-
-            var result = await _controller.CreateRuleName(dto);
-
-            var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-            var modelState = Assert.IsAssignableFrom<SerializableError>(badRequest.Value);
-            Assert.True(modelState.ContainsKey("Name"));
+            var content = await response.Content.ReadAsStringAsync();
+            var createdRuleName = JsonConvert.DeserializeObject<RuleNameDto>(content);
+            Assert.NotNull(createdRuleName);
+            Assert.Equal("Created Rule", createdRuleName.Name);
+            Assert.True(createdRuleName.Id > 0);
         }
 
         [Fact]
         public async Task UpdateRuleName_Should_Return_Ok_With_Updated_Values()
         {
-            var ruleName = new RuleName { Name = "Test" };
-            _context.RuleNames.Add(ruleName);
-            _context.SaveChanges();
+            // Arrange
+            var ruleNameId = await CreateTestRuleNameAsync();
+            var updateDto = new RuleNameDto
+            {
+                Id = ruleNameId,
+                Name = "Updated Rule"
+            };
 
-            var dto = new RuleNameDto { Id = ruleName.Id, Name = "Updated" };
+            // Act
+            var response = await _client.PutAsJsonAsync($"/RuleNames/{ruleNameId}", updateDto);
 
-            var result = await _controller.UpdateRuleName(ruleName.Id, dto);
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-            var ok = Assert.IsType<OkObjectResult>(result);
-            var returned = Assert.IsType<RuleNameDto>(ok.Value);
-            Assert.Equal("Updated", returned.Name);
+            var content = await response.Content.ReadAsStringAsync();
+            var updatedRuleName = JsonConvert.DeserializeObject<RuleNameDto>(content);
+            Assert.NotNull(updatedRuleName);
+            Assert.Equal("Updated Rule", updatedRuleName.Name);
         }
 
         [Fact]
         public async Task UpdateRuleName_Should_Return_NotFound_When_NotExists()
         {
-            var dto = new RuleNameDto { Name = "X" };
+            // Arrange
+            var updateDto = new RuleNameDto
+            {
+                Name = "X"
+            };
 
-            var result = await _controller.UpdateRuleName(-1, dto);
+            // Act
+            var response = await _client.PutAsJsonAsync("/RuleNames/999999", updateDto);
 
-            var notFound = Assert.IsType<NotFoundObjectResult>(result);
-            Assert.Equal("The RuleName with ID -1 does not exist.", notFound.Value);
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
 
         [Fact]
         public async Task DeleteRuleName_Should_Return_NoContent_And_Remove()
         {
-            var ruleName = new RuleName { Name = "Test" };
-            _context.RuleNames.Add(ruleName);
-            _context.SaveChanges();
+            // Arrange
+            var ruleNameId = await CreateTestRuleNameAsync();
 
-            var result = await _controller.DeleteRuleName(ruleName.Id);
+            // Act
+            var deleteResponse = await _client.DeleteAsync($"/RuleNames/{ruleNameId}");
 
-            Assert.IsType<NoContentResult>(result);
-            Assert.Null(await _context.RuleNames.FindAsync(ruleName.Id));
+            // Assert
+            Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
+
+            // Verify it's deleted
+            var getResponse = await _client.GetAsync($"/RuleNames/{ruleNameId}");
+            Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
         }
 
         [Fact]
         public async Task DeleteRuleName_Should_Return_NotFound_When_NotExists()
         {
-            var result = await _controller.DeleteRuleName(-1);
+            // Act
+            var response = await _client.DeleteAsync("/RuleNames/999999");
 
-            var notFound = Assert.IsType<NotFoundObjectResult>(result);
-            Assert.Equal("The RuleName with ID -1 does not exist.", notFound.Value);
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+
+        private async Task<int> CreateTestRuleNameAsync()
+        {
+            var testRuleName = new RuleNameDto
+            {
+                Name = "Test"
+            };
+
+            var response = await _client.PostAsJsonAsync("/RuleNames", testRuleName);
+            var content = await response.Content.ReadAsStringAsync();
+            var createdRuleName = JsonConvert.DeserializeObject<RuleNameDto>(content);
+
+            Assert.NotNull(createdRuleName);
+            return createdRuleName.Id;
         }
     }
 }

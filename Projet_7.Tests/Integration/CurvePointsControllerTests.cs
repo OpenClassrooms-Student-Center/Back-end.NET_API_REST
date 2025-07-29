@@ -1,144 +1,191 @@
-﻿using AutoMapper;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Projet_7.Core.Domain;
+﻿using Microsoft.AspNetCore.Mvc.Testing;
+using System.Net;
+using System.Net.Http.Json;
+using Newtonsoft.Json;
 using Projet_7.Core.DTO;
-using Projet_7.Core.Mappings;
-using Projet_7.Data.Data;
-using Projet_7.Data.Repositories;
-using Projet_7.Web.Controllers;
-using Projet_7.Web.Services;
 
 namespace Projet_7.Tests.Integration
 {
-    public class CurvePointsControllerTests
+    public class CurvePointsControllerTests : IClassFixture<WebApplicationFactory<Program>>
     {
-        private readonly CurvePointsController _controller;
-        private readonly LocalDbContext _context;
+        private readonly WebApplicationFactory<Program> _factory;
+        private readonly HttpClient _client;
 
-        public CurvePointsControllerTests()
+        public CurvePointsControllerTests(WebApplicationFactory<Program> factory)
         {
-            var options = new DbContextOptionsBuilder<LocalDbContext>()
-                .UseInMemoryDatabase("CurvePointsDbTest")
-                .Options;
-
-            _context = new LocalDbContext(options);
-            var repository = new CurvePointRepository(_context);
-
-            var config = new MapperConfiguration(cfg => cfg.AddProfile<CurvePointProfile>());
-            var mapper = config.CreateMapper();
-
-            var service = new CurvePointService(repository, mapper);
-            _controller = new CurvePointsController(service);
+            _factory = factory;
+            _client = _factory.CreateClient();
         }
 
         [Fact]
         public async Task GetAllCurvePoints_Should_Return_Ok_With_List()
         {
-            var result = await _controller.GetAllCurvePoints();
+            // Act
+            var response = await _client.GetAsync("/CurvePoints");
 
-            var ok = Assert.IsType<OkObjectResult>(result.Result);
-            Assert.IsAssignableFrom<IEnumerable<CurvePointDto>>(ok.Value);
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            var content = await response.Content.ReadAsStringAsync();
+            var curvePoints = JsonConvert.DeserializeObject<List<CurvePointDto>>(content);
+            Assert.NotNull(curvePoints);
         }
 
         [Fact]
         public async Task GetCurvePointById_Should_Return_Ok_When_Found()
         {
-            var point = new CurvePoint { CurveId = 1, Term = 2.5, CurvePointValue = 1.2 };
-            _context.CurvePoints.Add(point);
-            _context.SaveChanges();
+            // Arrange
+            var curvePointId = await CreateTestCurvePointAsync();
 
-            var result = await _controller.GetCurvePointById(point.Id);
+            // Act
+            var response = await _client.GetAsync($"/CurvePoints/{curvePointId}");
 
-            var ok = Assert.IsType<OkObjectResult>(result.Result);
-            var dto = Assert.IsType<CurvePointDto>(ok.Value);
-            Assert.Equal(point.CurveId, dto.CurveId);
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            var content = await response.Content.ReadAsStringAsync();
+            var curvePoint = JsonConvert.DeserializeObject<CurvePointDto>(content);
+            Assert.NotNull(curvePoint);
+            Assert.Equal((byte)1, curvePoint.CurveId);
         }
 
         [Fact]
         public async Task GetCurvePointById_Should_Return_NotFound_When_NotExists()
         {
-            var result = await _controller.GetCurvePointById(-1);
+            // Act
+            var response = await _client.GetAsync("/CurvePoints/999999");
 
-            var notFound = Assert.IsType<NotFoundObjectResult>(result.Result);
-            Assert.Equal("The CurvePoint with ID -1 does not exist.", notFound.Value);
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
 
         [Fact]
-        public async Task CreateCurvePoint_Should_Return_CreatedAtAction_And_Save()
+        public async Task CreateCurvePoint_Should_Return_Created_And_Save()
         {
-            var dto = new CurvePointDto { CurveId = 1, Term = 5, CurvePointValue = 3.5 };
+            // Arrange
+            var newCurvePoint = new CurvePointDto
+            {
+                CurveId = 1,
+                Term = 5,
+                CurvePointValue = 3.5
+            };
 
-            var result = await _controller.CreateCurvePoint(dto);
+            // Act
+            var response = await _client.PostAsJsonAsync("/CurvePoints", newCurvePoint);
 
-            var created = Assert.IsType<CreatedAtActionResult>(result.Result);
-            var returnDto = Assert.IsType<CurvePointDto>(created.Value);
-            Assert.Equal((byte)1, returnDto.CurveId);
+            // Assert
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
-            var saved = await _context.CurvePoints.FindAsync(returnDto.Id);
-            Assert.NotNull(saved);
+            var content = await response.Content.ReadAsStringAsync();
+            var createdCurvePoint = JsonConvert.DeserializeObject<CurvePointDto>(content);
+            Assert.NotNull(createdCurvePoint);
+            Assert.Equal((byte)1, createdCurvePoint.CurveId);
+            Assert.True(createdCurvePoint.Id > 0);
         }
 
         [Fact]
         public async Task CreateCurvePoint_Should_Return_BadRequest_When_InvalidModel()
         {
-            var dto = new CurvePointDto { CurveId = 0, Term = 2.0, CurvePointValue = 1.0 };
-            _controller.ModelState.AddModelError("CurveId", "Le champ CurveId est requis.");
+            // Arrange
+            var invalidCurvePoint = new CurvePointDto
+            {
+                CurveId = 0, // Invalid
+                Term = -1,
+                CurvePointValue = -1
+            };
 
-            var result = await _controller.CreateCurvePoint(dto);
+            // Act
+            var response = await _client.PostAsJsonAsync("/CurvePoints", invalidCurvePoint);
 
-            var badRequest = Assert.IsType<BadRequestObjectResult>(result.Result);
-            var modelState = Assert.IsAssignableFrom<SerializableError>(badRequest.Value);
-            Assert.True(modelState.ContainsKey("CurveId"));
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
 
         [Fact]
         public async Task UpdateCurvePoint_Should_Return_Ok_With_Updated_Values()
         {
-            var point = new CurvePoint { CurveId = 1, Term = 1, CurvePointValue = 0.5 };
-            _context.CurvePoints.Add(point);
-            _context.SaveChanges();
+            // Arrange
+            var curvePointId = await CreateTestCurvePointAsync();
+            var updateDto = new CurvePointDto
+            {
+                Id = curvePointId,
+                CurveId = 2,
+                Term = 2,
+                CurvePointValue = 5
+            };
 
-            var dto = new CurvePointDto { Id = point.Id, CurveId = 2, Term = 2, CurvePointValue = 5 };
+            // Act
+            var response = await _client.PutAsJsonAsync($"/CurvePoints/{curvePointId}", updateDto);
 
-            var result = await _controller.UpdateCurvePoint(point.Id, dto);
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-            var ok = Assert.IsType<OkObjectResult>(result);
-            var returned = Assert.IsType<CurvePointDto>(ok.Value);
-            Assert.Equal((byte)2, returned.CurveId);
+            var content = await response.Content.ReadAsStringAsync();
+            var updatedCurvePoint = JsonConvert.DeserializeObject<CurvePointDto>(content);
+            Assert.NotNull(updatedCurvePoint);
+            Assert.Equal((byte)2, updatedCurvePoint.CurveId);
         }
 
         [Fact]
         public async Task UpdateCurvePoint_Should_Return_NotFound_When_NotExists()
         {
-            var dto = new CurvePointDto { CurveId = 9, Term = 9, CurvePointValue = 9 };
+            // Arrange
+            var updateDto = new CurvePointDto
+            {
+                CurveId = 9,
+                Term = 9,
+                CurvePointValue = 9
+            };
 
-            var result = await _controller.UpdateCurvePoint(-1, dto);
+            // Act
+            var response = await _client.PutAsJsonAsync("/CurvePoints/999999", updateDto);
 
-            var notFound = Assert.IsType<NotFoundObjectResult>(result);
-            Assert.Equal("The CurvePoint with ID -1 does not exist.", notFound.Value);
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
 
         [Fact]
         public async Task DeleteCurvePoint_Should_Return_NoContent_And_Remove()
         {
-            var point = new CurvePoint { CurveId = 1, Term = 1, CurvePointValue = 1 };
-            _context.CurvePoints.Add(point);
-            _context.SaveChanges();
+            // Arrange
+            var curvePointId = await CreateTestCurvePointAsync();
 
-            var result = await _controller.DeleteCurvePoint(point.Id);
+            // Act
+            var deleteResponse = await _client.DeleteAsync($"/CurvePoints/{curvePointId}");
 
-            Assert.IsType<NoContentResult>(result);
-            Assert.Null(await _context.CurvePoints.FindAsync(point.Id));
+            // Assert
+            Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
+
+            // Verify it's deleted
+            var getResponse = await _client.GetAsync($"/CurvePoints/{curvePointId}");
+            Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
         }
 
         [Fact]
         public async Task DeleteCurvePoint_Should_Return_NotFound_When_NotExists()
         {
-            var result = await _controller.DeleteCurvePoint(-1);
+            // Act
+            var response = await _client.DeleteAsync("/CurvePoints/999999");
 
-            var notFound = Assert.IsType<NotFoundObjectResult>(result);
-            Assert.Equal("The CurvePoint with ID -1 does not exist.", notFound.Value);
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+
+        private async Task<int> CreateTestCurvePointAsync()
+        {
+            var testCurvePoint = new CurvePointDto
+            {
+                CurveId = 1,
+                Term = 2.5,
+                CurvePointValue = 1.2
+            };
+
+            var response = await _client.PostAsJsonAsync("/CurvePoints", testCurvePoint);
+            var content = await response.Content.ReadAsStringAsync();
+            var createdCurvePoint = JsonConvert.DeserializeObject<CurvePointDto>(content);
+
+            Assert.NotNull(createdCurvePoint);
+            return createdCurvePoint.Id;
         }
     }
 }

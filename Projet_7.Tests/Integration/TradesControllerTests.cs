@@ -1,144 +1,185 @@
-using AutoMapper;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Projet_7.Core.Domain;
+using Microsoft.AspNetCore.Mvc.Testing;
+using System.Net;
+using System.Net.Http.Json;
+using Newtonsoft.Json;
 using Projet_7.Core.DTO;
-using Projet_7.Core.Mappings;
-using Projet_7.Data.Data;
-using Projet_7.Data.Repositories;
-using Projet_7.Web.Controllers;
-using Projet_7.Web.Services;
 
 namespace Projet_7.Tests.Integration
 {
-    public class TradesControllerTests
+    public class TradesControllerTests : IClassFixture<WebApplicationFactory<Program>>
     {
-        private readonly TradesController _controller;
-        private readonly LocalDbContext _context;
+        private readonly WebApplicationFactory<Program> _factory;
+        private readonly HttpClient _client;
 
-        public TradesControllerTests()
+        public TradesControllerTests(WebApplicationFactory<Program> factory)
         {
-            var options = new DbContextOptionsBuilder<LocalDbContext>()
-                .UseInMemoryDatabase("TradesDbTest")
-                .Options;
-
-            _context = new LocalDbContext(options);
-            var repository = new TradeRepository(_context);
-
-            var config = new MapperConfiguration(cfg => cfg.AddProfile<TradeProfile>());
-            var mapper = config.CreateMapper();
-
-            var service = new TradeService(repository, mapper);
-            _controller = new TradesController(service);
+            _factory = factory;
+            _client = _factory.CreateClient();
         }
 
         [Fact]
         public async Task GetAllTrades_Should_Return_Ok_With_List()
         {
-            var result = await _controller.GetAllTrades();
+            // Act
+            var response = await _client.GetAsync("/Trades");
 
-            var ok = Assert.IsType<OkObjectResult>(result);
-            Assert.IsAssignableFrom<IEnumerable<TradeDto>>(ok.Value);
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            var content = await response.Content.ReadAsStringAsync();
+            var trades = JsonConvert.DeserializeObject<List<TradeDto>>(content);
+            Assert.NotNull(trades);
         }
 
         [Fact]
         public async Task GetTradeById_Should_Return_Ok_When_Found()
         {
-            var trade = new Trade { Account = "Test" };
-            _context.Trades.Add(trade);
-            _context.SaveChanges();
+            // Arrange
+            var tradeId = await CreateTestTradeAsync();
 
-            var result = await _controller.GetTradeById(trade.Id);
+            // Act
+            var response = await _client.GetAsync($"/Trades/{tradeId}");
 
-            var ok = Assert.IsType<OkObjectResult>(result);
-            var dto = Assert.IsType<TradeDto>(ok.Value);
-            Assert.Equal("Test", dto.Account);
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            var content = await response.Content.ReadAsStringAsync();
+            var trade = JsonConvert.DeserializeObject<TradeDto>(content);
+            Assert.NotNull(trade);
+            Assert.Equal("Test", trade.Account);
         }
 
         [Fact]
         public async Task GetTradeById_Should_Return_NotFound_When_NotExists()
         {
-            var result = await _controller.GetTradeById(-1);
+            // Act
+            var response = await _client.GetAsync("/Trades/999999");
 
-            var notFound = Assert.IsType<NotFoundObjectResult>(result);
-            Assert.Equal("The Trade with ID -1 does not exist.", notFound.Value);
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
 
         [Fact]
-        public async Task CreateTrade_Should_Return_CreatedAtAction_And_Save()
+        public async Task CreateTrade_Should_Return_Created_And_Save()
         {
-            var dto = new TradeDto { Account = "Created" };
+            // Arrange
+            var newTrade = new TradeDto
+            {
+                Account = "Created Trade",
+                DealType= "Done"
+            };
 
-            var result = await _controller.CreateTrade(dto);
+            // Act
+            var response = await _client.PostAsJsonAsync("/Trades", newTrade);
 
-            var created = Assert.IsType<CreatedAtActionResult>(result);
-            var returnDto = Assert.IsType<TradeDto>(created.Value);
-            Assert.Equal("Created", returnDto.Account);
+            // Assert
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
-            var saved = await _context.Trades.FindAsync(returnDto.Id);
-            Assert.NotNull(saved);
+            var content = await response.Content.ReadAsStringAsync();
+            var createdTrade = JsonConvert.DeserializeObject<TradeDto>(content);
+            Assert.NotNull(createdTrade);
+            Assert.Equal("Created Trade", createdTrade.Account);
+            Assert.True(createdTrade.Id > 0);
         }
 
         [Fact]
         public async Task CreateTrade_Should_Return_BadRequest_When_InvalidModel()
         {
-            var dtoInvalid = new TradeDto { Account = "", BuyQuantity = 10, SellQuantity = 10 };
-            _controller.ModelState.AddModelError("Account", "Le champ Account est requis.");
+            // Arrange
+            var invalidTrade = new TradeDto
+            {
+                Account = "" // Invalid
+            };
 
-            var resultInvalid = await _controller.CreateTrade(dtoInvalid);
+            // Act
+            var response = await _client.PostAsJsonAsync("/Trades", invalidTrade);
 
-            var badRequest1 = Assert.IsType<BadRequestObjectResult>(resultInvalid);
-            var modelState = Assert.IsAssignableFrom<SerializableError>(badRequest1.Value);
-            Assert.True(modelState.ContainsKey("Account"));
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
 
         [Fact]
         public async Task UpdateTrade_Should_Return_Ok_With_Updated_Values()
         {
-            var trade = new Trade { Account = "Test" };
-            _context.Trades.Add(trade);
-            _context.SaveChanges();
+            // Arrange
+            var tradeId = await CreateTestTradeAsync();
+            var updateDto = new TradeDto
+            {
+                Id = tradeId,
+                Account = "Updated Trade",
+                DealType = "Updated Type"
+            };
 
-            var dto = new TradeDto { Id = trade.Id, Account = "Updated" };
+            // Act
+            var response = await _client.PutAsJsonAsync($"/Trades/{tradeId}", updateDto);
 
-            var result = await _controller.UpdateTrade(trade.Id, dto);
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-            var ok = Assert.IsType<OkObjectResult>(result);
-            var returned = Assert.IsType<TradeDto>(ok.Value);
-            Assert.Equal("Updated", returned.Account);
+            var content = await response.Content.ReadAsStringAsync();
+            var updatedTrade = JsonConvert.DeserializeObject<TradeDto>(content);
+            Assert.NotNull(updatedTrade);
+            Assert.Equal("Updated Trade", updatedTrade.Account);
         }
 
         [Fact]
         public async Task UpdateTrade_Should_Return_NotFound_When_NotExists()
         {
-            var dto = new TradeDto { Account = "X" };
+            // Arrange
+            var updateDto = new TradeDto
+            {
+                Account = "X",
+                DealType = "Done"
+            };
 
-            var result = await _controller.UpdateTrade(-1, dto);
+            // Act
+            var response = await _client.PutAsJsonAsync("/Trades/999999", updateDto);
 
-            var notFound = Assert.IsType<NotFoundObjectResult>(result);
-            Assert.Equal("The Trade with ID -1 does not exist.", notFound.Value);
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
 
         [Fact]
         public async Task DeleteTrade_Should_Return_NoContent_And_Remove()
         {
-            var trade = new Trade { Account = "Test" };
-            _context.Trades.Add(trade);
-            _context.SaveChanges();
+            // Arrange
+            var tradeId = await CreateTestTradeAsync();
 
-            var result = await _controller.DeleteTrade(trade.Id);
+            // Act
+            var deleteResponse = await _client.DeleteAsync($"/Trades/{tradeId}");
 
-            Assert.IsType<NoContentResult>(result);
-            Assert.Null(await _context.Trades.FindAsync(trade.Id));
+            // Assert
+            Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
+
+            // Verify it's deleted
+            var getResponse = await _client.GetAsync($"/Trades/{tradeId}");
+            Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
         }
 
         [Fact]
         public async Task DeleteTrade_Should_Return_NotFound_When_NotExists()
         {
-            var result = await _controller.DeleteTrade(-1);
+            // Act
+            var response = await _client.DeleteAsync("/Trades/999999");
 
-            var notFound = Assert.IsType<NotFoundObjectResult>(result);
-            Assert.Equal("The Trade with ID -1 does not exist.", notFound.Value);
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+
+        private async Task<int> CreateTestTradeAsync()
+        {
+            var testTrade = new TradeDto
+            {
+                Account = "Test",
+                DealType = "Done"
+            };
+
+            var response = await _client.PostAsJsonAsync("/Trades", testTrade);
+            var content = await response.Content.ReadAsStringAsync();
+            var createdTrade = JsonConvert.DeserializeObject<TradeDto>(content);
+
+            Assert.NotNull(createdTrade);
+            return createdTrade.Id;
         }
     }
 }

@@ -44,7 +44,7 @@ namespace Projet_7.Web.Controllers
             return CreatedAtAction(nameof(GetRuleNameById), new { id = result.Value!.Id }, result.Value);
         }
 
-        [HttpPut]
+        [HttpPut("{id}")]
         public async Task<IActionResult> UpdateRuleName(int id, [FromBody] RuleNameDto dto)
         {
             if (!ModelState.IsValid)

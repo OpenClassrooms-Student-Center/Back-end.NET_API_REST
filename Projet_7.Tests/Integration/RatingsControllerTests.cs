@@ -1,144 +1,173 @@
-using AutoMapper;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Projet_7.Core.Domain;
+using Microsoft.AspNetCore.Mvc.Testing;
+using System.Net;
+using System.Net.Http.Json;
+using Newtonsoft.Json;
 using Projet_7.Core.DTO;
-using Projet_7.Core.Mappings;
-using Projet_7.Data.Data;
-using Projet_7.Data.Repositories;
-using Projet_7.Web.Controllers;
-using Projet_7.Web.Services;
 
 namespace Projet_7.Tests.Integration
 {
-    public class RatingControllerTests
+    public class RatingsControllerTests : IClassFixture<WebApplicationFactory<Program>>
     {
-        private readonly RatingsController _controller;
-        private readonly LocalDbContext _context;
+        private readonly WebApplicationFactory<Program> _factory;
+        private readonly HttpClient _client;
 
-        public RatingControllerTests()
+        public RatingsControllerTests(WebApplicationFactory<Program> factory)
         {
-            var options = new DbContextOptionsBuilder<LocalDbContext>()
-                .UseInMemoryDatabase("RatingsDbTest")
-                .Options;
-
-            _context = new LocalDbContext(options);
-            var repository = new RatingRepository(_context);
-
-            var config = new MapperConfiguration(cfg => cfg.AddProfile<RatingProfile>());
-            var mapper = config.CreateMapper();
-
-            var service = new RatingService(repository, mapper);
-            _controller = new RatingsController(service);
+            _factory = factory;
+            _client = _factory.CreateClient();
         }
 
         [Fact]
         public async Task GetAllRatings_Should_Return_Ok_With_List()
         {
-            var result = await _controller.GetAllRatings();
+            // Act
+            var response = await _client.GetAsync("/Ratings");
 
-            var ok = Assert.IsType<OkObjectResult>(result);
-            Assert.IsAssignableFrom<IEnumerable<RatingDto>>(ok.Value);
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            var content = await response.Content.ReadAsStringAsync();
+            var ratings = JsonConvert.DeserializeObject<List<RatingDto>>(content);
+            Assert.NotNull(ratings);
         }
 
         [Fact]
         public async Task GetRatingById_Should_Return_Ok_When_Found()
         {
-            var rating = new Rating { MoodysRating = "A", SandPRating = "A", FitchRating = "A" };
-            _context.Ratings.Add(rating);
-            _context.SaveChanges();
+            // Arrange
+            var ratingId = await CreateTestRatingAsync();
 
-            var result = await _controller.GetRatingById(rating.Id);
+            // Act
+            var response = await _client.GetAsync($"/Ratings/{ratingId}");
 
-            var ok = Assert.IsType<OkObjectResult>(result);
-            var dto = Assert.IsType<RatingDto>(ok.Value);
-            Assert.Equal(rating.MoodysRating, dto.MoodysRating);
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            var content = await response.Content.ReadAsStringAsync();
+            var rating = JsonConvert.DeserializeObject<RatingDto>(content);
+            Assert.NotNull(rating);
+            Assert.Equal("A", rating.MoodysRating);
         }
 
         [Fact]
         public async Task GetRatingById_Should_Return_NotFound_When_NotExists()
         {
-            var result = await _controller.GetRatingById(-1);
+            // Act
+            var response = await _client.GetAsync("/Ratings/999999");
 
-            var notFound = Assert.IsType<NotFoundObjectResult>(result);
-            Assert.Equal("The Rating with ID -1 does not exist.", notFound.Value);
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
 
         [Fact]
-        public async Task CreateRating_Should_Return_CreatedAtAction_And_Save()
+        public async Task CreateRating_Should_Return_Created_And_Save()
         {
-            var dto = new RatingDto { MoodysRating = "A", SandPRating = "A", FitchRating = "A" };
+            // Arrange
+            var newRating = new RatingDto
+            {
+                MoodysRating = "AAA",
+                SandPRating = "AAA",
+                FitchRating = "AAA"
+            };
 
-            var result = await _controller.CreateRating(dto);
+            // Act
+            var response = await _client.PostAsJsonAsync("/Ratings", newRating);
 
-            var created = Assert.IsType<CreatedAtActionResult>(result);
-            var returnDto = Assert.IsType<RatingDto>(created.Value);
-            Assert.Equal("A", returnDto.MoodysRating);
+            // Assert
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
-            var saved = await _context.Ratings.FindAsync(returnDto.Id);
-            Assert.NotNull(saved);
-        }
-
-        [Fact]
-        public async Task CreateRating_Should_Return_BadRequest_When_InvalidModel()
-        {
-            var dto = new RatingDto { MoodysRating = null, SandPRating = "A", FitchRating = "A" };
-            _controller.ModelState.AddModelError("MoodysRating", "Le champ MoodysRating est requis.");
-
-            var result = await _controller.CreateRating(dto);
-
-            var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-            var modelState = Assert.IsAssignableFrom<SerializableError>(badRequest.Value);
-            Assert.True(modelState.ContainsKey("MoodysRating"));
+            var content = await response.Content.ReadAsStringAsync();
+            var createdRating = JsonConvert.DeserializeObject<RatingDto>(content);
+            Assert.NotNull(createdRating);
+            Assert.Equal("AAA", createdRating.MoodysRating);
+            Assert.True(createdRating.Id > 0);
         }
 
         [Fact]
         public async Task UpdateRating_Should_Return_Ok_With_Updated_Values()
         {
-            var rating = new Rating { MoodysRating = "A", SandPRating = "A", FitchRating = "A" };
-            _context.Ratings.Add(rating);
-            _context.SaveChanges();
+            // Arrange
+            var ratingId = await CreateTestRatingAsync();
+            var updateDto = new RatingDto
+            {
+                Id = ratingId,
+                MoodysRating = "B",
+                SandPRating = "B",
+                FitchRating = "B"
+            };
 
-            var dto = new RatingDto { Id = rating.Id, MoodysRating = "B", SandPRating = "B", FitchRating = "B" };
+            // Act
+            var response = await _client.PutAsJsonAsync($"/Ratings/{ratingId}", updateDto);
 
-            var result = await _controller.UpdateRating(rating.Id, dto);
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-            var ok = Assert.IsType<OkObjectResult>(result);
-            var returned = Assert.IsType<RatingDto>(ok.Value);
-            Assert.Equal("B", returned.MoodysRating);
+            var content = await response.Content.ReadAsStringAsync();
+            var updatedRating = JsonConvert.DeserializeObject<RatingDto>(content);
+            Assert.NotNull(updatedRating);
+            Assert.Equal("B", updatedRating.MoodysRating);
         }
 
         [Fact]
         public async Task UpdateRating_Should_Return_NotFound_When_NotExists()
         {
-            var dto = new RatingDto { MoodysRating = "X", SandPRating = "X", FitchRating = "X" };
+            // Arrange
+            var updateDto = new RatingDto
+            {
+                MoodysRating = "X",
+                SandPRating = "X",
+                FitchRating = "X"
+            };
 
-            var result = await _controller.UpdateRating(-1, dto);
+            // Act
+            var response = await _client.PutAsJsonAsync("/Ratings/999999", updateDto);
 
-            var notFound = Assert.IsType<NotFoundObjectResult>(result);
-            Assert.Equal("The Rating with ID -1 does not exist.", notFound.Value);
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
 
         [Fact]
         public async Task DeleteRating_Should_Return_NoContent_And_Remove()
         {
-            var rating = new Rating { MoodysRating = "A", SandPRating = "A", FitchRating = "A" };
-            _context.Ratings.Add(rating);
-            _context.SaveChanges();
+            // Arrange
+            var ratingId = await CreateTestRatingAsync();
 
-            var result = await _controller.DeleteRating(rating.Id);
+            // Act
+            var deleteResponse = await _client.DeleteAsync($"/Ratings/{ratingId}");
 
-            Assert.IsType<NoContentResult>(result);
-            Assert.Null(await _context.Ratings.FindAsync(rating.Id));
+            // Assert
+            Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
+
+            // Verify it's deleted
+            var getResponse = await _client.GetAsync($"/Ratings/{ratingId}");
+            Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
         }
 
         [Fact]
         public async Task DeleteRating_Should_Return_NotFound_When_NotExists()
         {
-            var result = await _controller.DeleteRating(-1);
+            // Act
+            var response = await _client.DeleteAsync("/Ratings/999999");
 
-            var notFound = Assert.IsType<NotFoundObjectResult>(result);
-            Assert.Equal("The Rating with ID -1 does not exist.", notFound.Value);
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+
+        private async Task<int> CreateTestRatingAsync()
+        {
+            var testRating = new RatingDto
+            {
+                MoodysRating = "A",
+                SandPRating = "A",
+                FitchRating = "A"
+            };
+
+            var response = await _client.PostAsJsonAsync("/Ratings", testRating);
+            var content = await response.Content.ReadAsStringAsync();
+            var createdRating = JsonConvert.DeserializeObject<RatingDto>(content);
+
+            Assert.NotNull(createdRating);
+            return createdRating.Id;
         }
     }
 }

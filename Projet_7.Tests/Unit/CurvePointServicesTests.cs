@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Projet_7.Core.Domain;
 using Projet_7.Core.DTO;
@@ -18,7 +19,7 @@ namespace Projet_7.Tests.Unit
         {
             var config = new MapperConfiguration(cfg => cfg.AddProfile<CurvePointProfile>());
             _mapper = config.CreateMapper();
-            _service = new CurvePointService(_repoMock.Object, _mapper);
+            _service = new CurvePointService(_repoMock.Object, _mapper, NullLogger<CurvePointService>.Instance);
         }
 
         [Fact]

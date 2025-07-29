@@ -5,6 +5,7 @@ using Projet_7.Core.Interfaces;
 using Projet_7.Core.Utilities;
 using Projet_7.Web.Controllers;
 
+
 namespace Projet_7.Tests.Unit
 {
     public class UsersControllerTests
@@ -19,137 +20,155 @@ namespace Projet_7.Tests.Unit
         }
 
         [Fact]
-        public async Task GetAllUsers_ReturnsOk_WithUsers()
+        public async Task GetAllUsers_ReturnsOk_WhenSuccess()
         {
-            // Arrange
-            var users = new List<UserDto> { new UserDto { Id = 1, UserName = "test", Roles = new List<string>{"Admin"} } };
-            _serviceMock.Setup(s => s.GetAllAsync()).ReturnsAsync(Result<IEnumerable<UserDto>>.Success(users));
+            var users = new List<UserDto> { new UserDto { Id = 1, UserName = "A" } };
+            _serviceMock.Setup(s => s.GetAllAsync())
+                .ReturnsAsync(Result<IEnumerable<UserDto>>.Success(users));
 
-            // Act
             var result = await _controller.GetAllUsers();
 
-            // Assert
-            var okResult = Assert.IsType<OkObjectResult>(result);
-            Assert.Equal(users, okResult.Value);
+            var ok = Assert.IsType<OkObjectResult>(result);
+            var value = Assert.IsAssignableFrom<IEnumerable<UserDto>>(ok.Value);
+            Assert.Single(value);
         }
 
         [Fact]
-        public async Task GetUserById_UserExists_ReturnsOk()
+        public async Task GetAllUsers_ReturnsBadRequest_WhenFailure()
         {
-            // Arrange
-            var user = new UserDto { Id = 1, UserName = "test", Roles = new List<string>{"Admin"} };
-            _serviceMock.Setup(s => s.GetByIdAsync(1)).ReturnsAsync(Result<UserDto>.Success(user));
+            _serviceMock.Setup(s => s.GetAllAsync())
+                .ReturnsAsync(Result<IEnumerable<UserDto>>.Failure("error"));
 
-            // Act
+            var result = await _controller.GetAllUsers();
+
+            var bad = Assert.IsType<BadRequestObjectResult>(result);
+            Assert.Equal("error", bad.Value);
+        }
+
+        [Fact]
+        public async Task GetUserById_ReturnsOk_WhenSuccess()
+        {
+            var user = new UserDto { Id = 1, UserName = "A" };
+            _serviceMock.Setup(s => s.GetByIdAsync(1))
+                .ReturnsAsync(Result<UserDto>.Success(user));
+
             var result = await _controller.GetUserById(1);
 
-            // Assert
-            var okResult = Assert.IsType<OkObjectResult>(result);
-            Assert.Equal(user, okResult.Value);
+            var ok = Assert.IsType<OkObjectResult>(result);
+            var value = Assert.IsType<UserDto>(ok.Value);
+            Assert.Equal(1, value.Id);
         }
 
         [Fact]
-        public async Task GetUserById_UserNotFound_ReturnsNotFound()
+        public async Task GetUserById_ReturnsNotFound_WhenFailure()
         {
-            _serviceMock.Setup(s => s.GetByIdAsync(1)).ReturnsAsync(Result<UserDto>.Failure("The User with ID 1 does not exist."));
+            _serviceMock.Setup(s => s.GetByIdAsync(1))
+                .ReturnsAsync(Result<UserDto>.Failure("not found"));
 
             var result = await _controller.GetUserById(1);
 
             var notFound = Assert.IsType<NotFoundObjectResult>(result);
-            Assert.Equal("The User with ID 1 does not exist.", notFound.Value);
+            Assert.Equal("not found", notFound.Value);
         }
 
         [Fact]
-        public async Task CreateUser_InvalidModel_ReturnsBadRequest()
+        public async Task CreateUser_ReturnsCreated_WhenSuccess()
         {
-            _controller.ModelState.AddModelError("UserName", "Required");
-
-            var result = await _controller.CreateUser(new CreateUserDto());
-
-            Assert.IsType<BadRequestObjectResult>(result);
-        }
-
-        [Fact]
-        public async Task CreateUser_Failure_ReturnsBadRequest()
-        {
-            var dto = new CreateUserDto { UserName = "test", Password = "pwd", Roles = new List<string>{"Admin"} };
-            _serviceMock.Setup(s => s.CreateAsync(dto)).ReturnsAsync(Result<UserDto>.Failure("Failed to create user."));
-
-            var result = await _controller.CreateUser(dto);
-
-            var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-            Assert.Equal("Failed to create user.", badRequest.Value);
-        }
-
-        [Fact]
-        public async Task CreateUser_Success_ReturnsCreatedAtAction()
-        {
-            var dto = new CreateUserDto { UserName = "test", Password = "pwd", Roles = new List<string>{"Admin"} };
-            var user = new UserDto { Id = 1, UserName = "test", Roles = new List<string>{"Admin"} };
+            var dto = new CreateUserDto { UserName = "A", Password = "pass" };
+            var user = new UserDto { Id = 1, UserName = "A" };
             _serviceMock.Setup(s => s.CreateAsync(dto))
                 .ReturnsAsync(Result<UserDto>.Success(user));
 
             var result = await _controller.CreateUser(dto);
 
             var created = Assert.IsType<CreatedAtActionResult>(result);
-            Assert.Equal(user, created.Value);
+            var value = Assert.IsType<UserDto>(created.Value);
+            Assert.Equal(1, value.Id);
         }
 
         [Fact]
-        public async Task UpdateUser_InvalidModel_ReturnsBadRequest()
+        public async Task CreateUser_ReturnsBadRequest_WhenModelInvalid()
         {
             _controller.ModelState.AddModelError("UserName", "Required");
+            var dto = new CreateUserDto();
 
-            var result = await _controller.UpdateUser(1, new UserDto());
+            var result = await _controller.CreateUser(dto);
 
             Assert.IsType<BadRequestObjectResult>(result);
         }
 
         [Fact]
-        public async Task UpdateUser_NotFound_ReturnsNotFound()
+        public async Task CreateUser_ReturnsBadRequest_WhenFailure()
         {
-            var dto = new UserDto { Id = 1, UserName = "test", Roles = new List<string>{"Admin"} };
-            _serviceMock.Setup(s => s.UpdateAsync(1, dto))
-                .ReturnsAsync(Result<UserDto>.Failure("The User with ID 1 does not exist."));
+            var dto = new CreateUserDto { UserName = "A", Password = "pass" };
+            _serviceMock.Setup(s => s.CreateAsync(dto))
+                .ReturnsAsync(Result<UserDto>.Failure("fail"));
 
-            var result = await _controller.UpdateUser(1, dto);
+            var result = await _controller.CreateUser(dto);
 
-            var notFound = Assert.IsType<NotFoundObjectResult>(result);
-            Assert.Equal("The User with ID 1 does not exist.", notFound.Value);
+            var bad = Assert.IsType<BadRequestObjectResult>(result);
+            Assert.Equal("fail", bad.Value);
         }
 
         [Fact]
-        public async Task UpdateUser_Success_ReturnsOk()
+        public async Task UpdateUser_ReturnsOk_WhenSuccess()
         {
-            var dto = new UserDto { Id = 1, UserName = "test", Roles = new List<string>{"Admin"} };
+            var dto = new UserDto { Id = 1, UserName = "A" };
             _serviceMock.Setup(s => s.UpdateAsync(1, dto))
                 .ReturnsAsync(Result<UserDto>.Success(dto));
 
             var result = await _controller.UpdateUser(1, dto);
 
             var ok = Assert.IsType<OkObjectResult>(result);
-            Assert.Equal(dto, ok.Value);
+            var value = Assert.IsType<UserDto>(ok.Value);
+            Assert.Equal(1, value.Id);
         }
 
         [Fact]
-        public async Task DeleteUser_NotFound_ReturnsNotFound()
+        public async Task UpdateUser_ReturnsBadRequest_WhenModelInvalid()
         {
-            _serviceMock.Setup(s => s.DeleteAsync(1)).ReturnsAsync(Result<bool>.Failure("The User with ID 1 does not exist."));
+            _controller.ModelState.AddModelError("UserName", "Required");
+            var dto = new UserDto();
 
-            var result = await _controller.DeleteUser(1);
+            var result = await _controller.UpdateUser(1, dto);
+
+            Assert.IsType<BadRequestObjectResult>(result);
+        }
+
+        [Fact]
+        public async Task UpdateUser_ReturnsNotFound_WhenFailure()
+        {
+            var dto = new UserDto { Id = 1, UserName = "A" };
+            _serviceMock.Setup(s => s.UpdateAsync(1, dto))
+                .ReturnsAsync(Result<UserDto>.Failure("not found"));
+
+            var result = await _controller.UpdateUser(1, dto);
 
             var notFound = Assert.IsType<NotFoundObjectResult>(result);
-            Assert.Equal("The User with ID 1 does not exist.", notFound.Value);
+            Assert.Equal("not found", notFound.Value);
         }
 
         [Fact]
-        public async Task DeleteUser_Success_ReturnsNoContent()
+        public async Task DeleteUser_ReturnsNoContent_WhenSuccess()
         {
-            _serviceMock.Setup(s => s.DeleteAsync(1)).ReturnsAsync(Result<bool>.Success(true));
+            _serviceMock.Setup(s => s.DeleteAsync(1))
+                .ReturnsAsync(Result<bool>.Success(true));
 
             var result = await _controller.DeleteUser(1);
 
             Assert.IsType<NoContentResult>(result);
+        }
+
+        [Fact]
+        public async Task DeleteUser_ReturnsNotFound_WhenFailure()
+        {
+            _serviceMock.Setup(s => s.DeleteAsync(1))
+                .ReturnsAsync(Result<bool>.Failure("not found"));
+
+            var result = await _controller.DeleteUser(1);
+
+            var notFound = Assert.IsType<NotFoundObjectResult>(result);
+            Assert.Equal("not found", notFound.Value);
         }
     }
 }

@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using Projet_7.Core.Domain;
@@ -30,9 +32,13 @@ namespace Projet_7.Tests.Unit
             It.IsAny<ILogger<UserManager<User>>>());
             _signInManagerMock = new Mock<SignInManager<User>>(_userManagerMock.Object,
                                  new Mock<Microsoft.AspNetCore.Http.IHttpContextAccessor>().Object,
-                                 new Mock<IUserClaimsPrincipalFactory<User>>().Object, null, null, null, null);
+                                 new Mock<IUserClaimsPrincipalFactory<User>>().Object, 
+                                 new Mock<IOptions<IdentityOptions>>().Object, 
+                                 new Mock<ILogger<SignInManager<User>>>().Object,
+                                 new Mock<IAuthenticationSchemeProvider>().Object,
+                                 new Mock<IUserConfirmation<User>>().Object);
             _configurationMock = new Mock<IConfiguration>();
-            _authService = new AuthService(_userManagerMock.Object, _signInManagerMock.Object, _configurationMock.Object);
+            _authService = new AuthService(_userManagerMock.Object, _signInManagerMock.Object, _configurationMock.Object, NullLogger<AuthService>.Instance);
         }
 
         [Fact]

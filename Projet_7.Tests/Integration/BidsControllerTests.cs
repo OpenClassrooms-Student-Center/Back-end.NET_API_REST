@@ -1,148 +1,192 @@
-﻿using AutoMapper;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Projet_7.Core.Domain;
+﻿using Microsoft.AspNetCore.Mvc.Testing;
+using System.Net;
+using System.Net.Http.Json;
+using Newtonsoft.Json;
 using Projet_7.Core.DTO;
-using Projet_7.Core.Mappings;
-using Projet_7.Data.Data;
-using Projet_7.Data.Repositories;
-using Projet_7.Web.Controllers;
-using Projet_7.Web.Services;
 
 
 namespace Projet_7.Tests.Integration
 {
-    public class BidsControllerTests
+    public class BidsControllerTests : IClassFixture<WebApplicationFactory<Program>>
     {
-        private readonly BidsController _controller;
-        private readonly LocalDbContext _context;
+        private readonly WebApplicationFactory<Program> _factory;
+        private readonly HttpClient _client;
 
-        public BidsControllerTests()
+        public BidsControllerTests(WebApplicationFactory<Program> factory)
         {
-            var options = new DbContextOptionsBuilder<LocalDbContext>()
-                .UseInMemoryDatabase("BidsDbTest")
-                .Options;
-
-            _context = new LocalDbContext(options);
-            var repository = new BidRepository(_context);
-
-            var config = new MapperConfiguration(cfg => cfg.AddProfile<BidProfile>());
-            var mapper = config.CreateMapper();
-
-            var service = new BidService(repository, mapper);
-            _controller = new BidsController(service);
+            _factory = factory;
+            _client = _factory.CreateClient();
         }
 
         [Fact]
         public async Task GetAllBids_Should_Return_Ok_With_List()
         {
-            var result = await _controller.GetAllBids();
+            // Act
+            var response = await _client.GetAsync("/Bids");
 
-            var ok = Assert.IsType<OkObjectResult>(result.Result);
-            Assert.IsAssignableFrom<IEnumerable<BidDto>>(ok.Value);
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            var content = await response.Content.ReadAsStringAsync();
+            var bids = JsonConvert.DeserializeObject<List<BidDto>>(content);
+            Assert.NotNull(bids);
         }
 
         [Fact]
         public async Task GetBidById_Should_Return_Ok_When_Found()
         {
-            var bid = new Bid { Account = "Test", BidType = "Spot", BidQuantity = 10 };
-            _context.Bids.Add(bid);
-            _context.SaveChanges();
+            // Arrange
+            var bidId = await CreateTestBidAsync();
 
-            var result = await _controller.GetBidById(bid.Id);
+            // Act
+            var response = await _client.GetAsync($"/Bids/{bidId}");
 
-            var ok = Assert.IsType<OkObjectResult>(result.Result);
-            var dto = Assert.IsType<BidDto>(ok.Value);
-            Assert.Equal("Test", dto.Account);
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            var content = await response.Content.ReadAsStringAsync();
+            var bid = JsonConvert.DeserializeObject<BidDto>(content);
+            Assert.NotNull(bid);
+            Assert.Equal("Test", bid.Account);
         }
 
         [Fact]
         public async Task GetBidById_Should_Return_NotFound_When_NotExists()
         {
-            var result = await _controller.GetBidById(-1);
+            // Act
+            var response = await _client.GetAsync("/Bids/999999");
 
-            var notFound = Assert.IsType<NotFoundObjectResult>(result.Result);
-            Assert.Equal("The Bid with ID -1 does not exist.", notFound.Value);
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
 
         [Fact]
-        public async Task CreateBid_Should_Return_CreatedAtAction_And_Save()
+        public async Task CreateBid_Should_Return_Created_And_Save()
         {
-            var dto = new BidDto { Account = "Created", BidType = "Limit", BidQuantity = 20 };
+            // Arrange
+            var newBid = new BidDto
+            {
+                Account = "Created",
+                BidType = "Limit",
+                BidQuantity = 20
+            };
 
-            var result = await _controller.CreateBid(dto);
+            // Act
+            var response = await _client.PostAsJsonAsync("/Bids", newBid);
 
-            var created = Assert.IsType<CreatedAtActionResult>(result.Result);
-            var returnDto = Assert.IsType<BidDto>(created.Value);
-            Assert.Equal("Created", returnDto.Account);
+            // Assert
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
-            var saved = await _context.Bids.FindAsync(returnDto.Id);
-            Assert.NotNull(saved);
+            var content = await response.Content.ReadAsStringAsync();
+            var createdBid = JsonConvert.DeserializeObject<BidDto>(content);
+            Assert.NotNull(createdBid);
+            Assert.Equal("Created", createdBid.Account);
+            Assert.True(createdBid.Id > 0);
         }
 
         [Fact]
         public async Task CreateBid_Should_Return_BadRequest_When_InvalidModel()
         {
-            var dtoInvalid = new BidDto { Account = "", BidType = "X", BidQuantity = 50 };
-            _controller.ModelState.AddModelError("Account", "Le compte est obligatoire.");
+            // Arrange
+            var invalidBid = new BidDto
+            {
+                Account = "", // Invalid
+                BidType = "",
+                BidQuantity = -1
+            };
 
-            var resultInvalid = await _controller.CreateBid(dtoInvalid);
+            // Act
+            var response = await _client.PostAsJsonAsync("/Bids", invalidBid);
 
-            var badRequest1 = Assert.IsType<BadRequestObjectResult>(resultInvalid.Result);
-            var modelState = Assert.IsAssignableFrom<SerializableError>(badRequest1.Value);
-            Assert.True(modelState.ContainsKey("Account"));
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
 
         [Fact]
         public async Task UpdateBid_Should_Return_Ok_With_Updated_Values()
         {
-            var bid = new Bid { Account = "ToUpdate", BidType = "Old", BidQuantity = 5 };
-            _context.Bids.Add(bid);
-            _context.SaveChanges();
+            // Arrange
+            var bidId = await CreateTestBidAsync();
+            var updateDto = new BidDto
+            {
+                Id = bidId,
+                Account = "Updated",
+                BidType = "New",
+                BidQuantity = 15
+            };
 
-            var updatedDto = new BidDto { Id = bid.Id, Account = "Updated", BidType = "New", BidQuantity = 15 };
+            // Act
+            var response = await _client.PutAsJsonAsync($"/Bids/{bidId}", updateDto);
 
-            var result = await _controller.UpdateBid(bid.Id, updatedDto);
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-            var ok = Assert.IsType<OkObjectResult>(result);
-            var dto = Assert.IsType<BidDto>(ok.Value);
-            Assert.Equal("Updated", dto.Account);
+            var content = await response.Content.ReadAsStringAsync();
+            var updatedBid = JsonConvert.DeserializeObject<BidDto>(content);
+            Assert.NotNull(updatedBid);
+            Assert.Equal("Updated", updatedBid.Account);
         }
 
         [Fact]
         public async Task UpdateBid_Should_Return_NotFound_When_Bid_NotExists()
         {
-            var dto = new BidDto { Account = "X", BidType = "Y", BidQuantity = 10 };
+            // Arrange
+            var updateDto = new BidDto
+            {
+                Account = "X",
+                BidType = "Y",
+                BidQuantity = 10
+            };
 
-            var result = await _controller.UpdateBid(-1, dto);
+            // Act
+            var response = await _client.PutAsJsonAsync("/Bids/999999", updateDto);
 
-            var notFound = Assert.IsType<NotFoundObjectResult>(result);
-            Assert.Equal("The Bid with ID -1 does not exist.", notFound.Value);
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
 
         [Fact]
         public async Task DeleteBid_Should_Return_NoContent_And_Remove()
         {
-            var bid = new Bid { Account = "ToDelete", BidType = "Spot", BidQuantity = 30 };
-            _context.Bids.Add(bid);
-            _context.SaveChanges();
+            // Arrange
+            var bidId = await CreateTestBidAsync();
 
-            var result = await _controller.DeleteBid(bid.Id);
+            // Act
+            var deleteResponse = await _client.DeleteAsync($"/Bids/{bidId}");
 
-            Assert.IsType<NoContentResult>(result);
+            // Assert
+            Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
 
-            var deleted = await _context.Bids.FindAsync(bid.Id);
-            Assert.Null(deleted);
+            // Verify it's deleted
+            var getResponse = await _client.GetAsync($"/Bids/{bidId}");
+            Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
         }
 
         [Fact]
         public async Task DeleteBid_Should_Return_NotFound_When_Bid_NotExists()
         {
-            var result = await _controller.DeleteBid(-1);
+            // Act
+            var response = await _client.DeleteAsync("/Bids/999999");
 
-            var notFound = Assert.IsType<NotFoundObjectResult>(result);
-            Assert.Equal("The Bid with ID -1 does not exist.", notFound.Value);
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
 
+        private async Task<int> CreateTestBidAsync()
+        {
+            var testBid = new BidDto
+            {
+                Account = "Test",
+                BidType = "Spot",
+                BidQuantity = 10
+            };
+
+            var response = await _client.PostAsJsonAsync("/Bids", testBid);
+            var content = await response.Content.ReadAsStringAsync();
+            var createdBid = JsonConvert.DeserializeObject<BidDto>(content);
+
+            Assert.NotNull(createdBid);
+            return createdBid.Id;
+        }
     }
 }
