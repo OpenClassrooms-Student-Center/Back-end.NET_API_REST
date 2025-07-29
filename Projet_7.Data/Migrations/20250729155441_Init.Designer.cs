@@ -12,8 +12,8 @@ using Projet_7.Data.Data;
 namespace Projet_7.Data.Migrations
 {
     [DbContext(typeof(LocalDbContext))]
-    [Migration("20250721134633_UpdateUser")]
-    partial class UpdateUser
+    [Migration("20250729155441_Init")]
+    partial class Init
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -445,9 +445,6 @@ namespace Projet_7.Data.Migrations
 
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("bit");
-
-                    b.Property<string>("Role")
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");

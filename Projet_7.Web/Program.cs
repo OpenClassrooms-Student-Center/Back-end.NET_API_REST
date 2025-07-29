@@ -66,6 +66,14 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<int>>>();
+    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+
+    await RoleInitializer.InitializeAsync(roleManager, userManager);
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
